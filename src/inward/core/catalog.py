@@ -38,6 +38,7 @@ PERMISSIONS = {
     "IW_REOPEN": "Reopen closed IW",
     "IW_VOID": "VOID IW (before MRA only)",
     "IW_CORRECT": "Correct an IW after its MRA, before any ERP entry (reopened; the MRA is re-issued)",
+    "RECON_MEASURE_ACCEPT": "IRR reconciliation: accept a weight / litre difference when every count matches (CFA Manager approves)",
     "MAIL_PENDING_RELEASE": "Mail-Pending Release",
     "MASTER_UPLOAD": "Upload master files (organisations, vendors, senders, transporters, notification e-mails, TSI, Customer Master, portal approvers) - changes who gets the mails",
     "EWB_MAIL": "Outbound transhipment: E-way bill Nos, Transporter ID update mail to the source, confirmation",
@@ -72,6 +73,7 @@ MATRIX: dict[str, dict[str, str]] = {
     "IW_REOPEN": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "IW_VOID": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "IW_CORRECT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
+    "RECON_MEASURE_ACCEPT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},   # 26-Nov-2026
     "MAIL_PENDING_RELEASE": {"CFA_MANAGER": G},
     "MASTER_UPLOAD": {"CFA_MANAGER": G},     # 21-Nov-2026: the CFA Manager may give it to others (Roles)
     "EWB_MAIL": {"DEPOT_CLERK": G, "SYSTEM_SUPERVISOR": G, "CFA_MANAGER": G},       # 6-Nov-2026

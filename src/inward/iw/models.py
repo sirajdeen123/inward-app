@@ -683,6 +683,24 @@ class ReconRun(models.Model):
         ordering = ["-run_at", "-id"]
 
 
+class ReconAcceptance(models.Model):
+    """A weight / litre difference accepted by the CFA Manager (26-Nov-2026, IW-2627-000076: roll material that
+    Oracle's item master holds as a 1 L pack). Only when every SKU's count matches the IRR exactly; the result then
+    counts as FULL with the acceptance printed. It applies only while the counts stay as accepted."""
+    iw = models.ForeignKey(Iw, on_delete=models.PROTECT, related_name="recon_acceptances")
+    track = models.CharField(max_length=160)
+    counts = models.JSONField(default=dict)        # sku -> [expected, IRR] pieces at acceptance
+    measures = models.JSONField(default=dict)      # sku -> [family, expected, IRR] at acceptance (information)
+    reason = models.CharField(max_length=300)
+    requested_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+    approved_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "recon_acceptance"
+        ordering = ["-approved_at", "-id"]
+
+
 # ---------------------------------------------------------------- Screen 05: closure (SoT 8.7)
 
 

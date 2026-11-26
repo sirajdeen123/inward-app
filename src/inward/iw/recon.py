@@ -27,7 +27,8 @@ from inward.core.models import FeatureFlag
 from inward.domain.normalize import floor_sku
 from inward.irr.models import IrrTransaction
 from inward.iw import erp
-from inward.iw.models import ErpReceipt, Iw, ReconRun
+from inward.iw.models import ErpReceipt, Iw, ReconAcceptance, ReconRun
+from inward.iw.services import IwError
 
 FULL, PARTIAL, REVIEW, NOT_FOUND, PENDING, COVERED = "FULL", "PARTIAL", "REVIEW", "NOT_FOUND", "PENDING", "LSCRR_COVERED"
 STOCK, PO, MISC_ISSUE, MISC_RECEIPT, SUBINV = ("INT REQ INTR RCPT", "PO RECEIPT", "MISCELLANEOUS ISSUE",
@@ -77,6 +78,8 @@ class Result:
     status: str
     notes: list[str] = field(default_factory=list)
     lines: list[SkuLine] = field(default_factory=list)
+    measure_only: bool = False   # REVIEW only because of LTR / KG - every count matches (may be accepted)
+    accepted: str = ""           # who accepted the weight / litre difference, when, why
 
     @property
     def ok(self) -> bool:
@@ -84,7 +87,8 @@ class Result:
 
     def as_dict(self) -> dict:
         return {"track": self.track, "kind": self.kind, "numbers": self.numbers, "status": self.status,
-                "notes": self.notes, "lines": [ln.as_dict() for ln in self.lines]}
+                "notes": self.notes, "lines": [ln.as_dict() for ln in self.lines], "measure_only": self.measure_only,
+                "accepted": self.accepted}
 
 
 def _measure(row: IrrTransaction, family: str) -> Decimal:
@@ -114,6 +118,7 @@ def _classify(res: Result, expected: dict[str, SkuLine], rows, tol: Decimal) -> 
         res.notes += [f"{ln.sku}: {ln.family} {_f(ln.act_measure)} vs {_f(ln.exp_measure)}" for ln in measure_off]
     if res.status != REVIEW:
         res.status = PARTIAL if under else FULL
+    res.measure_only = bool(measure_off) and not over and not under
     return res
 
 # ---------------------------------------------------------------- tracks
@@ -168,7 +173,7 @@ def ship_results(iw: Iw, tol: Decimal) -> list[Result]:
             else:
                 _classify(res, _ship_expected(link), rows, tol)
                 if review:
-                    res.status = REVIEW
+                    res.status, res.measure_only = REVIEW, False
         out.append(res)
     return out
 
@@ -207,7 +212,7 @@ def vendor_results(iw: Iw, tol: Decimal) -> list[Result]:
                 e.exp_measure += ln.ltr if ln.measure_family == "LTR" else ln.kg
             _classify(res, expected, rows, tol)
             if review:
-                res.status = REVIEW
+                res.status, res.measure_only = REVIEW, False
         out.append(res)
     return out
 
@@ -273,7 +278,7 @@ def sed_results(iw: Iw, tol: Decimal) -> list[Result]:
                 e.expected += qty
             _classify(res, expected, rows, tol)
             if review:
-                res.status = REVIEW
+                res.status, res.measure_only = REVIEW, False
         out.append(res)
     return out
 
@@ -318,14 +323,85 @@ def open_irr_dates(results: list[Result]) -> list[dict]:
     return [x for x in open_dates() if x["date"] in days] if days else []
 
 
+def _counts(res: Result) -> dict:
+    return {ln.sku: [_f(ln.expected), _f(ln.actual)] for ln in res.lines}
+
+
+def _apply_acceptances(iw: Iw, results: list[Result]) -> None:
+    """A weight / litre difference the CFA Manager accepted: FULL while every count is still as accepted."""
+    acc = {}
+    for a in ReconAcceptance.objects.filter(iw=iw).select_related("approved_by"):
+        acc.setdefault(a.track, a)                          # newest first
+    for r in results:
+        a = acc.get(r.track)
+        if a is None or not r.measure_only or _counts(r) != a.counts:
+            continue
+        when = timezone.localtime(a.approved_at).strftime("%d-%m-%Y")
+        r.accepted = f"{a.approved_by.full_name or a.approved_by.username} on {when}: {a.reason}"
+        r.status = FULL
+        r.notes = [f"Weight / litre difference accepted by {r.accepted}"] + [f"(accepted) {n}" for n in r.notes]
+
+
 def reconcile(iw: Iw) -> list[Result]:
     tol = _tolerance()
-    return ship_results(iw, tol) + vendor_results(iw, tol) + sed_results(iw, tol)
+    results = ship_results(iw, tol) + vendor_results(iw, tol) + sed_results(iw, tol)
+    _apply_acceptances(iw, results)
+    return results
+
+
+ACCEPT = "RECON_MEASURE_ACCEPT"
+
+
+def _measure_review(iw: Iw, track: str) -> Result:
+    res = next((r for r in reconcile(iw) if r.track == track), None)
+    if res is None:
+        raise IwError(f"{track} is not on this IW.")
+    if not res.measure_only or res.accepted:
+        raise IwError(f"{track}: only a weight / litre difference with every count matching the IRR can be accepted "
+                      f"(now {res.status}).")
+    return res
+
+
+def request_accept(user: User, iw_pk: int, track: str, reason: str):
+    """The clerk asks; the CFA Manager approves (Approvals). The CFA Manager's own request applies directly."""
+    from inward.accounts.approvals import submit
+    from inward.accounts.models import ApprovalRequest
+    iw = Iw.objects.get(pk=iw_pk)
+    erp._require_erp(iw)
+    if len(" ".join(reason.split())) < 10:
+        raise IwError("Write why the weight / litre difference is right (e.g. Oracle item master wrong).")
+    res = _measure_review(iw, track)
+    if ApprovalRequest.objects.filter(permission_id=ACCEPT, entity_type="iw", entity_id=str(iw.pk),
+                                      status=ApprovalRequest.Status.PENDING, payload__track=track).exists():
+        raise IwError(f"{track}: an acceptance is already waiting for the CFA Manager.")
+    return submit(user, ACCEPT, "iw", iw.pk, " ".join(reason.split())[:300], payload={
+        "iw_no": iw.iw_no, "track": track, "counts": _counts(res), "notes": res.notes,
+        "measures": {ln.sku: [ln.family, ln.as_dict()["exp_measure"], ln.as_dict()["act_measure"]] for ln in res.lines}})
+
+
+def apply_accept(req, approver: User) -> None:
+    iw = Iw.objects.select_for_update().get(pk=int(req.entity_id))
+    erp._require_erp(iw)
+    track = req.payload["track"]
+    res = _measure_review(iw, track)
+    if _counts(res) != req.payload["counts"]:
+        raise IwError(f"{track}: the counts changed since the request - ask again.")
+    a = ReconAcceptance.objects.create(iw=iw, track=track, counts=req.payload["counts"],
+                                       measures=req.payload.get("measures", {}), reason=req.reason,
+                                       requested_by=req.requested_by, approved_by=approver)
+    audit.record("RECON_MEASURE_ACCEPTED", "iw", iw.pk, user=approver, iw_id=iw.pk,
+                 after={"track": track, "reason": req.reason, "counts": a.counts, "measures": a.measures,
+                        "requested_by": str(req.requested_by)})
+    _run(approver, iw.pk)
 
 
 @transaction.atomic
 def run(user: User, iw_pk: int) -> ReconRun:
     require(user, "IMPORT_RECONCILE")
+    return _run(user, iw_pk)
+
+
+def _run(user: User, iw_pk: int) -> ReconRun:
     iw = Iw.objects.select_for_update(of=("self",)).select_related("load_type").get(pk=iw_pk)
     erp._require_erp(iw)
     results = reconcile(iw)

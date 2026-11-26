@@ -30,7 +30,29 @@ def erp_page(request, pk):
         "can_scan": "GRANT" in modes_for(request.user, "SCAN_UPLOAD"),
         "ships": iw.ship_links.select_related("ship").prefetch_related("receipts").order_by("linked_at"),
         "vendors": iw.vendor_consignments.prefetch_related("receipts"), "memos": erp.memos(iw), "run": run,
+        "can_accept": bool(modes_for(request.user, recon.ACCEPT) & {"REQUEST", "APPROVE"}),
+        "accept_pending": _accept_pending(iw),
         "live": live, "irr_open": recon.open_irr_dates(live) if live and iw.status in erp.ERP_STAGES else []})
+
+
+def _accept_pending(iw) -> list[str]:
+    from inward.accounts.models import ApprovalRequest
+    return [r.payload.get("track", "") for r in ApprovalRequest.objects.filter(
+        permission_id=recon.ACCEPT, entity_type="iw", entity_id=str(iw.pk), status=ApprovalRequest.Status.PENDING)]
+
+
+@require_POST
+@needs(recon.ACCEPT, modes=("REQUEST", "APPROVE"))
+def recon_accept(request, pk):
+    try:
+        req = recon.request_accept(request.user, pk, request.POST.get("track", ""), request.POST.get("reason", ""))
+        if req.status == req.Status.APPROVED:
+            messages.success(request, "Weight / litre difference accepted - the reconciliation is saved again.")
+        else:
+            messages.success(request, "Acceptance requested. The CFA Manager must approve it (Approvals).")
+    except (IwError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return _back(pk)
 
 
 def _back(pk):

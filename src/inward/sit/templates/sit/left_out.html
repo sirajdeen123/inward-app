@@ -33,6 +33,7 @@
       {% if can_explain and x.exception %}<form method="post" action="{% url 'web:exception_resolve' x.exception.pk %}" class="form">{% csrf_token %}<b>No vehicle will come - explain</b>
         <label for="n-{{ x.ship.ship_id }}">What happened *</label><input id="n-{{ x.ship.ship_id }}" name="note" maxlength="300" minlength="10" required placeholder="e.g. received in Oracle on receipt 44xxx without a vehicle / cancelled by the source">
         <button type="submit" class="btn">{% if explain_direct %}Explain{% else %}Request{% endif %}</button></form>{% endif %}
+      {% if x.late_can or x.late_pending %}<div>{% with ship_id=x.ship.ship_id late_can=x.late_can late_pending=x.late_pending %}{% include "sit/_late_form.html" %}{% endwith %}</div>{% endif %}
       {% if x.paper_can or x.paper_pending %}<div>{% with ship_id=x.ship.ship_id paper_can=x.paper_can paper_pending=x.paper_pending %}{% include "sit/_paper_form.html" %}{% endwith %}</div>{% endif %}
       {% if not can_back and not can_explain %}<p class="muted">Bring back: Clerk / Supervisor ask, CFA Manager approves. Explain: Supervisor / CFA Manager.</p>{% endif %}
     </div>{% endif %}

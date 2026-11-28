@@ -18,8 +18,10 @@ from inward.web.views import needs
 def mra_page(request, pk):
     iw = get_object_or_404(Iw.objects.select_related("load_type", "source_org", "transporter"), pk=pk)
     latest = iw.mras.first()
+    from inward.iw import lateship
     return render(request, "iw/mra.html", {
-        "iw": iw, "blockers": mra.blockers(iw), "revisions": iw.mras.select_related("issued_by", "pdf"),
+        "iw": iw, "blockers": mra.blockers(iw), "same_source": lateship.same_source_pending(iw),
+        "late_reason": lateship.mra_reason(iw), "revisions": iw.mras.select_related("issued_by", "pdf"),
         "latest": latest, "current": mra.is_current(iw, latest) if latest and not mra.blockers(iw) else bool(latest),
         "pdf_available": pdf.available(), **_comms_context(request, iw)})
 
@@ -224,3 +226,15 @@ def audit_memo_file(request, pk, doc_pk):
     resp = HttpResponse(documents.read(link.document), content_type="application/pdf")
     resp["Content-Disposition"] = f'inline; filename="{link.document.original_filename}"'
     return resp
+
+
+@require_POST
+@needs("MRA_ISSUE")
+def mra_not_on_vehicle(request, pk):
+    from inward.iw import lateship
+    try:
+        n = lateship.confirm_not_on_vehicle(request.user, pk, request.POST.getlist("ship_id"))
+        messages.success(request, f"{n} Ship(s) confirmed as not on this vehicle.")
+    except (IwError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect("iw:mra", pk=pk)

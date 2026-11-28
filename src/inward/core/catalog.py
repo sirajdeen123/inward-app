@@ -36,6 +36,8 @@ PERMISSIONS = {
     "IW_CLOSE": "Close IW",
     "SCAN_UPLOAD": "Upload the signed MRA / LR scans (final documents)",
     "IW_REOPEN": "Reopen closed IW",
+    "IW_LATE_SHIP": "Add a Ship missed on its IW after the MRA (received in full; MRA re-issued to the source - CFA "
+                    "Manager approves)",
     "IW_VOID": "VOID IW (before MRA only)",
     "IW_CORRECT": "Correct an IW after its MRA, before any ERP entry (reopened; the MRA is re-issued)",
     "SIT_BRING_BACK": "Bring back a Ship left out of SIT without an IW, so it can be linked (CFA Manager approves)",
@@ -76,6 +78,7 @@ MATRIX: dict[str, dict[str, str]] = {
     "IW_CLOSE": {"DEPOT_CLERK": G, "CFA_MANAGER": G},
     "SCAN_UPLOAD": {"DEPOT_CLERK": G, "SYSTEM_SUPERVISOR": G, "CFA_MANAGER": G},   # 22-Oct-2026: supervisors too
     "IW_REOPEN": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
+    "IW_LATE_SHIP": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},             # 28-Nov-2026
     "IW_VOID": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "IW_CORRECT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "SIT_BRING_BACK": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},          # 28-Nov-2026

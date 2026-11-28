@@ -1,0 +1,18 @@
+{% if late_pending %}<p><span class="chip chip-warn">adding to an IW - waiting for the CFA Manager</span> requested by {{ late_pending.requested_by }} - {{ late_pending.payload.iw_no }}</p>
+{% elif late_can %}<details><summary><b>Came with an IW - missed on it</b> <span class="muted small">the vehicle's MRA went without this Ship</span></summary>
+<form method="post" action="{% url 'sit:late_ship' ship_id %}" class="form">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ request.get_full_path }}">
+  <p class="small muted">Only when the Oracle receipt in the IRR equals the SIT (received in full). {% if late_direct %}As CFA Manager it applies at once{% else %}The CFA Manager approves{% endif %}; the Ship is linked to the IW with its receipt and packages, a closed IW is reopened, and the next MRA revision goes to the source again.</p>
+  <label for="li-{{ ship_id }}">IW No *</label><input id="li-{{ ship_id }}" name="iw_no" required maxlength="20" placeholder="IW-2627-000081 or 81">
+  <label for="lr-{{ ship_id }}">How it was missed *</label><input id="lr-{{ ship_id }}" name="reason" required minlength="10" maxlength="300" placeholder="e.g. came on the same vehicle TN544068, missed at unloading">
+  <label for="lk-{{ ship_id }}">Gross weight of the Ship (kg, from its document) *</label><input id="lk-{{ ship_id }}" name="gross_kg" required inputmode="decimal">
+  <label for="lp-{{ ship_id }}">Packages of the Ship (godown count) *</label><input id="lp-{{ ship_id }}" name="packages" required inputmode="decimal">
+  <label class="check"><input type="checkbox" name="declared" value="1" required> The godown confirms this Ship was received in full - no short, excess or damage</label>
+  <fieldset><legend>Unloading charge</legend>
+    <label class="check"><input type="radio" name="unloading" value="AS_RECORDED" checked> Leave as already recorded</label>
+    <label class="check"><input type="radio" name="unloading" value="COLLECTED"> Additional charge collected for this Ship (its tonnage x the recorded rate, added as paid)</label>
+    <label for="lt-{{ ship_id }}">Additional tonnage (blank = gross kg / 1000)</label><input id="lt-{{ ship_id }}" name="extra_tonnage" inputmode="decimal">
+    <label for="lm-{{ ship_id }}">Paid by</label><select id="lm-{{ ship_id }}" name="payment_mode"><option value="">-</option><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="BANK">Bank transfer</option><option value="OTHER">Other</option></select>
+    <label for="lf-{{ ship_id }}">Payment reference</label><input id="lf-{{ ship_id }}" name="payment_ref" maxlength="60"></fieldset>
+  <button type="submit" class="btn">{% if late_direct %}Add to the IW{% else %}Request to add to the IW{% endif %}</button>
+</form></details>{% endif %}

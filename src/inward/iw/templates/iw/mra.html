@@ -11,6 +11,11 @@
 <div class="card bar">{% iw_status iw %}{% if releases %}<span class="chip chip-warn">Released with mail pending</span>{% endif %}</div>
 {% elif blockers %}
 <div class="card"><h2>Before the MRA can be issued</h2>{% for b in blockers %}<div class="alert alert-error">{{ b }}</div>{% endfor %}
+  {% if same_source %}<form method="post" action="{% url 'iw:mra_not_on_vehicle' iw.pk %}" class="card">{% csrf_token %}
+    <h3>Other Ships from {{ iw.source_org_id }} still pending - did they come on this vehicle ({{ iw.vehicle_no }})?</h3>
+    <p class="muted small">If one came, link it on the IW (Link material) before the MRA. Tick only those that did <b>not</b> come on this vehicle.</p>
+    {% for s in same_source %}<label class="check"><input type="checkbox" name="ship_id" value="{{ s.ship_id }}"> <a href="{% url 'sit:ship' s.ship_id %}">Ship {{ s.ship_id }}</a> - shipped {{ s.shipment_date|date:"d-M-Y" }} - {{ s.get_status_display }}</label>{% endfor %}
+    <button type="submit" class="btn">Not on this vehicle</button></form>{% endif %}
   <p><a class="btn" href="{% url 'iw:unloading' iw.pk %}">Unloading &amp; SED</a> <a class="btn" href="{% url 'iw:charges' iw.pk %}">Packages &amp; unloading charge</a></p></div>
 {% elif not latest %}
 <form method="post" action="{% url 'iw:mra_issue' iw.pk %}" class="card">{% csrf_token %}
@@ -20,7 +25,7 @@
 {% elif not current %}
 <form method="post" action="{% url 'iw:mra_issue' iw.pk %}" class="card form-grid">{% csrf_token %}
   <h2 class="span-all">The details changed after {{ latest.label }} <span class="chip chip-warn">New revision needed</span></h2>
-  <div class="field span-all"><label for="m-reason">What changed (printed on the new revision) *</label><input id="m-reason" name="reason" required></div>
+  <div class="field span-all"><label for="m-reason">What changed (printed on the new revision) *</label><input id="m-reason" name="reason" required value="{{ late_reason }}"></div>
 <div class="span-all">  <label class="check declare"><input type="checkbox" name="reconfirm" value="yes" required> I re-confirm the SED declared at verification: {% if iw.sed_declaration.kind == 'NIL' %}<b>NIL SED</b> - no short, no excess, no damage{% else %}<b>{{ iw.sed_declaration.lines }} SED line(s)</b> with <b>{{ iw.sed_declaration.photos }} damage photo(s)</b>{% endif %} (declared by {{ iw.sed_declaration.by }}).</label>
 </div>
   <div class="span-all"><button type="submit" class="btn btn-primary">Issue new revision</button></div></form>

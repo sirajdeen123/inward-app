@@ -241,6 +241,10 @@ def my_actions(user) -> list[tuple[Iw, Action]]:
     if left:
         out.insert(0, (None, Action(f"{left} Ship(s) left out of SIT without an IW - bring back or explain",
                                     reverse("sit:left_out"), "SIT")))
+    from inward.iw.lateship import open_list as late_open
+    for x in late_open():
+        out.insert(0, (x.iw, Action(f"Ship {x.ship_id} added after the MRA - issue the new MRA revision (it goes to the "
+                                    "source again)", reverse("iw:mra", args=[x.iw_id]), "MRA")))
     from inward.sit.paper import open_list
     paper = open_list()
     if paper:

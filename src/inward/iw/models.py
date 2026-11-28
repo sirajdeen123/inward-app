@@ -736,3 +736,47 @@ class ReportRun(models.Model):
     class Meta:
         db_table = "report_run"
         constraints = [models.UniqueConstraint(fields=["kind", "period"], name="uq_report_period")]
+
+
+class LateShip(models.Model):
+    """A Ship that came on the vehicle of an IW but was missed on it - found after the MRA (28-Nov-2026, Ship 54464268
+    came with IW-2627-000081). Added with the CFA Manager's approval when the Oracle receipt equals the SIT (received
+    in full); the IW then takes MRA R02+, mailed to the source again, and closes again."""
+
+    class Unloading(models.TextChoices):
+        AS_RECORDED = "AS_RECORDED", "Left as already recorded"
+        COLLECTED = "COLLECTED", "Additional charge collected"
+
+    iw = models.ForeignKey(Iw, on_delete=models.PROTECT, related_name="late_ships")
+    ship = models.OneToOneField("sit.SitShip", on_delete=models.PROTECT, related_name="late_add")
+    link = models.OneToOneField(ShipLink, null=True, blank=True, on_delete=models.PROTECT, related_name="late_add")
+    reason = models.CharField(max_length=300)
+    receipt_no = models.CharField(max_length=40)
+    gross_kg = models.DecimalField(max_digits=12, decimal_places=3)
+    packages = models.DecimalField(max_digits=14, decimal_places=3)
+    unloading = models.CharField(max_length=12, choices=Unloading.choices)
+    extra_tonnage = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    extra_charge = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    payment_mode = models.CharField(max_length=6, blank=True)
+    payment_ref = models.CharField(max_length=60, blank=True)
+    mra_before = models.CharField(max_length=8, blank=True)   # R01 - the MRA the Ship was missing from
+    iw_status_before = models.CharField(max_length=32, blank=True)
+    requested_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+    approved_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "iw_late_ship"
+        ordering = ["-approved_at"]
+
+
+class MraShipCheck(models.Model):
+    """At the MRA: a Ship of the same source still in SIT, confirmed by the clerk as not on this vehicle."""
+    iw = models.ForeignKey(Iw, on_delete=models.CASCADE, related_name="ship_checks")
+    ship = models.ForeignKey("sit.SitShip", on_delete=models.PROTECT, related_name="+")
+    confirmed_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+    confirmed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "iw_mra_ship_check"
+        constraints = [models.UniqueConstraint(fields=["iw", "ship"], name="uq_iw_mra_ship_check")]

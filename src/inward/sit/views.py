@@ -164,11 +164,15 @@ def ship_detail(request, ship_id):
     from inward.sit import paper
     can, direct = _paper_modes(request.user)
     pt = getattr(ship, "paper_transfer", None)
+    lcan, ldirect = _late_modes(request.user)
     return render(request, "sit/ship_detail.html", {"ship": ship, "lines": lines, "events": events,
                                                     "still_in_sit": still_in_sit, "totals": ship_totals(lines),
                                                     "paper_can": can and paper.can_mark(ship), "paper_direct": direct,
                                                     "paper_pending": paper.pending_requests().get(ship.ship_id),
-                                                    "pt": pt, "pt_proof": paper.proof(pt) if pt else None})
+                                                    "pt": pt, "pt_proof": paper.proof(pt) if pt else None,
+                                                    "late_can": lcan and _late_offer(ship), "late_direct": ldirect,
+                                                    "late_pending": _late_pending().get(ship.ship_id),
+                                                    "late": getattr(ship, "late_add", None)})
 
 
 @needs("SEARCH_REPORTS")
@@ -197,13 +201,17 @@ def left_out(request):
     can, direct = _paper_modes(request.user)
     rows = leftout.rows()
     pend = paper.pending_requests()
+    lcan, ldirect = _late_modes(request.user)
+    lpend = _late_pending()
     for x in rows:
         x["paper_can"] = can and paper.can_mark(x["ship"])
         x["paper_pending"] = pend.get(x["ship"].ship_id)
+        x["late_can"] = lcan and _late_offer(x["ship"])
+        x["late_pending"] = lpend.get(x["ship"].ship_id)
     return render(request, "sit/left_out.html", {
         "rows": rows, "can_back": bool(back & {"REQUEST", "APPROVE"}), "back_direct": "APPROVE" in back,
         "can_explain": bool(expl & {"REQUEST", "APPROVE"}), "explain_direct": "APPROVE" in expl,
-        "paper_direct": direct, "pre": leftout.pre_go_live_candidates(), "go_live": leftout.go_live(),
+        "paper_direct": direct, "late_direct": ldirect, "pre": leftout.pre_go_live_candidates(), "go_live": leftout.go_live(),
         "can_pre": bool(pre & {"REQUEST", "APPROVE"}), "pre_direct": "APPROVE" in pre})
 
 
@@ -246,6 +254,49 @@ def bring_back(request, ship_id):
     except (leftout.LeftOutError, PermissionDenied) as exc:
         messages.error(request, str(exc))
     return redirect("sit:left_out")
+
+
+def _late_modes(user):
+    from inward.accounts.services import modes_for
+    m = modes_for(user, "IW_LATE_SHIP")
+    return bool(m & {"REQUEST", "APPROVE"}), "APPROVE" in m
+
+
+def _late_pending() -> dict:
+    from inward.accounts.models import ApprovalRequest
+    return {r.entity_id: r for r in ApprovalRequest.objects.filter(permission_id="IW_LATE_SHIP",
+                                                                     status=ApprovalRequest.Status.PENDING)
+            .select_related("requested_by")}
+
+
+def _late_offer(ship) -> bool:
+    from inward.iw.lateship import SHIP_OK
+    from inward.iw.models import ShipLink
+    return (ship.status in SHIP_OK and not ship.pre_go_live and not hasattr(ship, "late_add")
+            and not hasattr(ship, "paper_transfer") and not ShipLink.objects.filter(ship=ship).exists())
+
+
+@require_POST
+@needs("IW_LATE_SHIP", modes=("REQUEST", "APPROVE"))
+def late_ship(request, ship_id):
+    from inward.accounts.services import PermissionDenied
+    from inward.iw import lateship
+    from inward.iw.services import IwError
+    P = request.POST
+    try:
+        req = lateship.request(request.user, ship_id, P.get("iw_no", ""), P.get("reason", ""), P.get("gross_kg", ""),
+                               P.get("packages", ""), P.get("declared") == "1", P.get("unloading", ""),
+                               P.get("extra_tonnage", ""), P.get("payment_mode", ""), P.get("payment_ref", ""))
+        iw_no = req.payload["iw_no"].split(" +")[0]
+        if req.status == req.Status.APPROVED:
+            messages.success(request, f"Ship {ship_id} added to {iw_no}. Issue the new MRA revision now - it goes to "
+                                      "the source again.")
+            return redirect("iw:mra", pk=req.payload["iw_pk"])
+        messages.success(request, f"Adding Ship {ship_id} to {iw_no} requested. The CFA Manager must approve it "
+                                  "(Approvals).")
+    except (IwError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect(P.get("back") or "sit:left_out")
 
 
 def _paper_modes(user):

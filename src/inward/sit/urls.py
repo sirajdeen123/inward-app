@@ -16,6 +16,7 @@ urlpatterns = [
     path("paper/<int:pk>/legs/", views.paper_legs, name="paper_legs"),
     path("paper/evidence/<uuid:doc_pk>/", views.paper_evidence, name="paper_evidence"),
     path("ships/<str:ship_id>/paper/", views.paper_request, name="paper_request"),
+    path("ships/<str:ship_id>/late/", views.late_ship, name="late_ship"),
     path("ships/<str:ship_id>/", views.ship_detail, name="ship"),
     path("imports/", views.import_list, name="imports"),
     path("imports/<int:pk>/", views.import_detail, name="import"),

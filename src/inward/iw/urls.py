@@ -48,6 +48,7 @@ urlpatterns = [
     path("<int:pk>/packages-and-charges/", views_unloading.charges_page, name="charges"),
     path("<int:pk>/mra/", views_mra.mra_page, name="mra"),
     path("<int:pk>/mra/issue/", views_mra.mra_issue, name="mra_issue"),
+    path("<int:pk>/mra/not-on-vehicle/", views_mra.mra_not_on_vehicle, name="mra_not_on_vehicle"),
     path("<int:pk>/mra/<int:revision>/view/", views_mra.mra_view, name="mra_view"),
     path("<int:pk>/mra/<int:revision>/pdf/", views_mra.mra_pdf, name="mra_pdf"),
     path("<int:pk>/mra/send/", views_mra.mra_send, name="mra_send"),

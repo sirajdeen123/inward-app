@@ -58,6 +58,11 @@ def blockers(iw: Iw) -> list[str]:
         out.append("Enter the security gate register No on the IW (Edit IW).")
     if _operator(iw) is None:
         out.append("No operating CFA is set in the Depot master for the arrival date.")
+    from inward.iw.lateship import same_source_pending
+    for s in same_source_pending(iw):   # 28-Nov-2026: Ship 54464268 came with IW-2627-000081 and was missed
+        out.append(f"Ship {s.ship_id} from {s.from_org_code} {s.from_org_name} (shipped "
+                   f"{s.shipment_date:%d-%m-%Y}) is still pending and not linked - link it if it came on this vehicle, "
+                   "or confirm below that it did not.")
     from inward.iw import ewb
     e = ewb.mra_blocker(iw)
     if e:

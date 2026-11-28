@@ -15,7 +15,7 @@
   <div class="bar"><b>{{ r.permission.description }}</b><span class="chip">{{ r.entity_type }} {{ r.payload.iw_no|default:r.entity_id }}</span>
     <div class="grow"></div><span class="muted">requested by {{ r.requested_by }} · {{ r.created_at|date:"d-M-Y h:i A" }}</span></div>
   <p>Reason: "{{ r.reason }}"</p>
-  {% if r.payload.track %}<p class="small"><b>{{ r.payload.track }}</b>{% for n in r.payload.notes %}<br>{{ n }}{% endfor %}{% if r.payload.counts %}<br><span class="muted">Counts (expected / IRR): {% for k, v in r.payload.counts.items %}{{ k }} {{ v.0 }} / {{ v.1 }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}</p>{% endif %}
+  {% if r.payload.track %}<p class="small"><b>{{ r.payload.track }}</b>{% for n in r.payload.notes %}<br>{{ n }}{% endfor %}{% if r.payload.counts %}<br><span class="muted">Counts (expected / IRR): {% for k, v in r.payload.counts.items %}{{ k }} {{ v.0 }} / {{ v.1 }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}{% if r.payload.link_url %}<br><a href="{{ r.payload.link_url }}" target="_blank" rel="noopener">{{ r.payload.link_label|default:"Evidence" }}</a>{% endif %}</p>{% endif %}
   <form method="post" action="{% url 'accounts:decide' r.pk %}" class="inline">{% csrf_token %}
     <label for="note-{{ r.pk }}">Note</label><input id="note-{{ r.pk }}" name="note" class="input-inline" maxlength="300">
     <button type="submit" name="decision" value="approve" class="btn btn-primary">Approve</button>

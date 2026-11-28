@@ -10,6 +10,8 @@ CONVERT  Miscellaneous Issue / Receipt of a conversion (31 decanting, 32 restenc
 LSCCR    Miscellaneous Issue / Receipt reason 08 (LSCCR request set): explained by the IW whose SED TRX it is.
 INBOUND  Int Req Intr Rcpt / Po Receipt / Rma Receipt: receipts from outside - information (linked to the IW when
          its receipt number is known). RESIDUAL: zero-quantity rows - information.
+PT       Paper transfers (a stock transfer the source cancelled - no material): the receipt and the return shipment
+         carry the PT number; the register proves that they net to zero.
 """
 from __future__ import annotations
 
@@ -69,6 +71,8 @@ class Engine:
                         .values_list("trx_no", "report__number"))
         self.sed = {t: (no, kind) for t, no, kind in SedTrx.objects.values_list("trx_no", "iw__iw_no", "kind")}
         self.receipts = dict(ErpReceipt.objects.values_list("receipt_no", "iw__iw_no"))
+        from inward.sit.paper import irr_maps
+        self.pt_ships, self.pt_receipts, self.pt_returns = irr_maps()   # paper transfers (28-Nov-2026)
 
     def set(self, r, family, status, group="", note="", link=""):
         self.out[r.pk] = (family, status, group, note[:300], link[:40])
@@ -182,7 +186,11 @@ class Engine:
 
     def one_sided(self, r):
         t = r.type_key
-        if t == "INT REQ INTR RCPT":
+        if t == "INT REQ INTR RCPT" and (r.trx_reference in self.pt_ships or r.receipt_no in self.pt_receipts):
+            pt = self.pt_ships.get(r.trx_reference) or self.pt_receipts[r.receipt_no]
+            self.set(r, "INBOUND", S.INFO, f"PT:{pt}", f"Paper transfer {pt} - no material, no vehicle (receipt on "
+                     "paper, sent back to the source)", pt)
+        elif t == "INT REQ INTR RCPT":
             iw = self.receipts.get(r.receipt_no)
             self.set(r, "INBOUND", S.INFO, f"RC:{r.receipt_no}", "Stock receipt" + (f" - {iw}" if iw else
                      " (reconciled in the inward app)"), iw or "")
@@ -216,6 +224,11 @@ class Engine:
         self.pick_and_ship(buckets["PICK"], buckets["SHIP"])
         self.conversions(buckets["CONVERT"])
         self.lsccr(buckets["LSCCR"])
+        for r in buckets["SHIP"]:                      # the return leg of a paper transfer
+            pt = self.pt_returns.get(r.shipping_id)
+            if pt and r.pk in self.out:
+                family, status, group, note, _ = self.out[r.pk]
+                self.set(r, family, status, group, f"Paper transfer {pt} - return to the source; {note}", pt)
         for r in buckets["MISC"]:
             self.set(r, "MISC", S.OPEN, f"MI:{r.trx_number}", f"Miscellaneous {r.transaction_type.lower()} with reason "
                      f"'{r.reason_description or '-'}' - not a known pattern")

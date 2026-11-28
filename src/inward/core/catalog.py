@@ -39,6 +39,8 @@ PERMISSIONS = {
     "IW_VOID": "VOID IW (before MRA only)",
     "IW_CORRECT": "Correct an IW after its MRA, before any ERP entry (reopened; the MRA is re-issued)",
     "SIT_BRING_BACK": "Bring back a Ship left out of SIT without an IW, so it can be linked (CFA Manager approves)",
+    "SIT_PAPER_TRANSFER": "Paper transfer - a Ship the source cancelled: received in Oracle and sent back on paper, no "
+                          "material, never linked to an IW (CFA Manager approves)",
     "RECON_MEASURE_ACCEPT": "IRR reconciliation: accept a weight / litre difference when every count matches (CFA Manager approves)",
     "MAIL_PENDING_RELEASE": "Mail-Pending Release",
     "MASTER_UPLOAD": "Upload master files (organisations, vendors, senders, transporters, notification e-mails, TSI, Customer Master, portal approvers) - changes who gets the mails",
@@ -75,6 +77,7 @@ MATRIX: dict[str, dict[str, str]] = {
     "IW_VOID": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "IW_CORRECT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "SIT_BRING_BACK": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},          # 28-Nov-2026
+    "SIT_PAPER_TRANSFER": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},      # 28-Nov-2026
     "RECON_MEASURE_ACCEPT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},   # 26-Nov-2026
     "MAIL_PENDING_RELEASE": {"CFA_MANAGER": G},
     "MASTER_UPLOAD": {"CFA_MANAGER": G},     # 21-Nov-2026: the CFA Manager may give it to others (Roles)
@@ -135,6 +138,8 @@ BUSINESS_LINE_WAREHOUSE = {
 }
 
 FEATURE_FLAGS = {
+    "paper_transfer_return_days": (3, "Paper transfers: days after the approval before a receipt / return not yet "
+                                      "in the IRR is shown in red"),
     "rma_go_live": ("2026-10-22", "Material returns go-live: requests already processed / rejected before it are "
                                   "kept for reference only (not chased)"),
     "rma_cn_mail_subject": ("XXGST BPIL RMA CN INV Report", "Material returns: part of the subject of the daily RMA "
@@ -183,6 +188,7 @@ NOTIFICATION_PURPOSES = {
     "EWB_TRANSPORTER": [("CFA Manager", "CC"), ("Admin Officer", "CC"), ("Godown", "CC")],
     "PACKAGING_CHANGE": [("CFA Manager", "TO")],
     "SIT_LEFT_OUT": [("Clerk", "TO"), ("Godown", "TO"), ("CFA Manager", "CC")],   # 28-Nov-2026
+    "SIT_PAPER_TRANSFER": [("CFA Manager", "TO")],                                   # 28-Nov-2026
     "RMA_DAILY": [("Admin Officer", "TO"), ("CFA Manager", "CC"), ("RCM", "CC")],
 }
 

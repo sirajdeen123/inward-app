@@ -1,0 +1,31 @@
+{% extends "web/base.html" %}
+{% block title %}Paper transfers{% endblock %}
+{% block content %}
+<p><a href="{% url 'sit:home' %}">&larr; SIT import</a></p>
+<h1>Paper transfers - no material</h1>
+<p class="muted">A stock transfer the source cancelled after raising it: the Ship hit our SIT, but no vehicle and no material came. We receive it in Oracle and transfer it back to the source on paper. Such a Ship is never linked to an IW. Mark it from the Ship page or from <a href="{% url 'sit:left_out' %}">Left out of SIT</a> (the source's request is mandatory; {% if direct %}as CFA Manager it applies at once{% else %}the CFA Manager approves{% endif %}). Then record our receipt no and the return Shipping ID: the IRR must show the receipt with the SIT quantities and the same quantities shipped back - <b>net zero</b>. Not proved {{ days }} day{{ days|pluralize }} after the approval: red here, on Operations and on the 09:30 daily report.</p>
+{% if pending %}<div class="card"><h2>Waiting for the CFA Manager ({{ pending|length }})</h2><ul>{% for r in pending %}<li><a href="{% url 'sit:ship' r.entity_id %}">Ship {{ r.entity_id }}</a> - requested by {{ r.requested_by }} {{ r.created_at|date:"d-M-Y h:i A" }}: "{{ r.reason }}"</li>{% endfor %}</ul></div>{% endif %}
+<p><b>{{ open }}</b> not proved yet · {{ rows|length }} in all</p>
+{% for p in rows %}<div class="card" id="pt-{{ p.pt.pk }}">
+  <div class="bar"><h2 style="margin:0">{{ p.pt.number }} · <a href="{% url 'sit:ship' p.pt.ship_id %}">Ship {{ p.pt.ship_id }}</a></h2>
+    <span class="chip {% if p.ok %}chip-ok{% elif p.overdue %}chip-bad{% else %}chip-warn{% endif %}">{{ p.state }}</span>
+    <div class="grow"></div><span class="muted">{{ p.pt.ship.from_org_code }} {{ p.pt.ship.from_org_name }}{% if p.pt.ship.shipment_date %} · shipped {{ p.pt.ship.shipment_date|date:"d-M-Y" }}{% endif %} · {{ p.pt.ship.get_status_display }}</span></div>
+  <dl class="summary">
+    <dt>Why</dt><dd>{{ p.pt.reason }}</dd>
+    <dt>Asked by</dt><dd>{{ p.pt.asked_by }} · <a href="{% url 'sit:paper_evidence' p.pt.evidence_id %}" target="_blank" rel="noopener">{{ p.pt.evidence.original_filename }}</a></dd>
+    <dt>Requested</dt><dd>{{ p.pt.requested_by }} {{ p.pt.requested_at|date:"d-M-Y h:i A" }}</dd>
+    <dt>Approved</dt><dd>{{ p.pt.approved_by }} {{ p.pt.approved_at|date:"d-M-Y h:i A" }}{% if not p.ok %} · {{ p.age_days }} day{{ p.age_days|pluralize }} ago{% endif %}</dd>
+    <dt>Oracle receipt</dt><dd>{{ p.pt.receipt_no|default:"-" }}{% if p.receipts and p.pt.receipt_no not in p.receipts %} <span class="muted">(IRR: {{ p.receipts|join:", " }})</span>{% endif %} {% if p.receipt_ok %}<span class="chip chip-ok">in the IRR</span>{% endif %}</dd>
+    <dt>Return to source</dt><dd>{{ p.pt.return_ship|default:"-" }} {% if p.return_ok %}<span class="chip chip-ok">in the IRR</span>{% endif %}</dd>
+    {% if p.pt.reconciled_at %}<dt>Reconciled</dt><dd>{{ p.pt.reconciled_at|date:"d-M-Y h:i A" }}</dd>{% endif %}
+  </dl>
+  {% if p.notes and not p.ok %}<ul class="small">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+  <table class="tbl tbl-compact"><thead><tr><th>SKU</th><th>Description</th><th class="num">SIT</th><th class="num">Received (IRR)</th><th class="num">Sent back (IRR)</th></tr></thead>
+    <tbody>{% for ln in p.lines %}<tr><td class="mono">{{ ln.sku }}</td><td>{{ ln.description }}</td><td class="num">{{ ln.sit|floatformat:"-3" }}</td>
+      <td class="num{% if ln.received != ln.sit %} bad{% endif %}">{{ ln.received|floatformat:"-3" }}</td><td class="num{% if ln.returned != ln.sit %} bad{% endif %}">{{ ln.returned|floatformat:"-3" }}</td></tr>{% endfor %}</tbody></table>
+  {% if can %}<form method="post" action="{% url 'sit:paper_legs' p.pt.pk %}" class="inline">{% csrf_token %}
+    <label for="rc-{{ p.pt.pk }}">Our Oracle receipt no</label><input id="rc-{{ p.pt.pk }}" name="receipt_no" class="input-inline" maxlength="40" value="{{ p.pt.receipt_no }}">
+    <label for="rs-{{ p.pt.pk }}">Return Shipping ID</label><input id="rs-{{ p.pt.pk }}" name="return_ship" class="input-inline" maxlength="30" value="{{ p.pt.return_ship }}">
+    <button type="submit" class="btn btn-sm">Save</button></form>{% endif %}
+</div>{% empty %}<p class="muted">No paper transfer yet.</p>{% endfor %}
+{% endblock %}

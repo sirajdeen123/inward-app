@@ -74,6 +74,7 @@ class SitShip(models.Model):
         OUT_OF_WINDOW = "OUT_OF_WINDOW", "Out of report window"
         BROUGHT_BACK = "BROUGHT_BACK", "Left out - brought back to link (approved)"   # 28-Nov-2026
         LEFT_OUT_EXPLAINED = "LEFT_OUT_EXPLAINED", "Left out - explained (not linkable)"
+        PAPER_TRANSFER = "PAPER_TRANSFER", "Paper transfer - no material (not linkable)"   # 28-Nov-2026
 
     ship_id = models.CharField(max_length=20, primary_key=True)
     from_org_code = models.CharField(max_length=10)
@@ -108,3 +109,35 @@ class SitChangeEvent(models.Model):
     class Meta:
         db_table = "sit_change_event"
         ordering = ["-critical", "ship_id", "sku"]
+
+
+class PaperTransfer(models.Model):
+    """A stock transfer the source cancelled after raising it (28-Nov-2026): no vehicle, no material - received in
+    Oracle on paper and transferred back to the source. Never linked to an IW; the IRR proves both legs."""
+    ship = models.OneToOneField(SitShip, on_delete=models.PROTECT, related_name="paper_transfer")
+    reason = models.CharField(max_length=300)
+    asked_by = models.CharField(max_length=120)            # who at the source asked (name / mail)
+    evidence = models.ForeignKey("core.Document", on_delete=models.PROTECT, related_name="+")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    requested_at = models.DateTimeField()
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
+    receipt_no = models.CharField(max_length=40, blank=True)      # our Oracle paper receipt (Int Req Intr Rcpt)
+    return_ship = models.CharField(max_length=30, blank=True)     # the return transfer to the source (Shipping ID)
+    legs_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                related_name="+")
+    legs_at = models.DateTimeField(null=True, blank=True)
+    reconciled_at = models.DateTimeField(null=True, blank=True)   # both legs found in the IRR, net zero
+
+    class Meta:
+        db_table = "sit_paper_transfer"
+        ordering = ["-approved_at"]
+
+    @property
+    def number(self) -> str:
+        d = self.approved_at
+        fy = (d.year if d.month >= 4 else d.year - 1) % 100 if d else 0
+        return f"PT-{fy:02d}{fy + 1:02d}-{self.pk:06d}"
+
+    def __str__(self) -> str:
+        return self.number

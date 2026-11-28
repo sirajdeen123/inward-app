@@ -161,8 +161,14 @@ def ship_detail(request, ship_id):
     still_in_sit = ship.status in (SitShip.Status.IN_SIT, SitShip.Status.PARTIAL)
     events = _decorate(list(SitChangeEvent.objects.filter(ship_id=ship_id).select_related("sit_import")
                             .order_by("-sit_import_id", "sku")))
+    from inward.sit import paper
+    can, direct = _paper_modes(request.user)
+    pt = getattr(ship, "paper_transfer", None)
     return render(request, "sit/ship_detail.html", {"ship": ship, "lines": lines, "events": events,
-                                                    "still_in_sit": still_in_sit, "totals": ship_totals(lines)})
+                                                    "still_in_sit": still_in_sit, "totals": ship_totals(lines),
+                                                    "paper_can": can and paper.can_mark(ship), "paper_direct": direct,
+                                                    "paper_pending": paper.pending_requests().get(ship.ship_id),
+                                                    "pt": pt, "pt_proof": paper.proof(pt) if pt else None})
 
 
 @needs("SEARCH_REPORTS")
@@ -186,9 +192,17 @@ def left_out(request):
     from inward.sit import leftout
     back = modes_for(request.user, leftout.BRING_BACK)
     expl = modes_for(request.user, RESOLVE)
+    from inward.sit import paper
+    can, direct = _paper_modes(request.user)
+    rows = leftout.rows()
+    pend = paper.pending_requests()
+    for x in rows:
+        x["paper_can"] = can and paper.can_mark(x["ship"])
+        x["paper_pending"] = pend.get(x["ship"].ship_id)
     return render(request, "sit/left_out.html", {
-        "rows": leftout.rows(), "can_back": bool(back & {"REQUEST", "APPROVE"}), "back_direct": "APPROVE" in back,
-        "can_explain": bool(expl & {"REQUEST", "APPROVE"}), "explain_direct": "APPROVE" in expl})
+        "rows": rows, "can_back": bool(back & {"REQUEST", "APPROVE"}), "back_direct": "APPROVE" in back,
+        "can_explain": bool(expl & {"REQUEST", "APPROVE"}), "explain_direct": "APPROVE" in expl,
+        "paper_direct": direct})
 
 
 @require_POST
@@ -207,3 +221,66 @@ def bring_back(request, ship_id):
     except (leftout.LeftOutError, PermissionDenied) as exc:
         messages.error(request, str(exc))
     return redirect("sit:left_out")
+
+
+def _paper_modes(user):
+    from inward.accounts.services import modes_for
+    from inward.sit import paper
+    m = modes_for(user, paper.PERM)
+    return bool(m & {"REQUEST", "APPROVE"}), "APPROVE" in m
+
+
+@needs("SEARCH_REPORTS")
+def paper_list(request):
+    """Paper transfers - no material (28-Nov-2026): the register with the IRR proof of both Oracle legs."""
+    from inward.sit import paper
+    can, direct = _paper_modes(request.user)
+    rows = paper.register()
+    return render(request, "sit/paper.html", {"rows": rows, "can": can, "direct": direct, "days": paper.return_days(),
+                                              "pending": list(paper.pending_requests().values()),
+                                              "open": sum(1 for p in rows if not p.ok)})
+
+
+@require_POST
+@needs("SIT_PAPER_TRANSFER", modes=("REQUEST", "APPROVE"))
+def paper_request(request, ship_id):
+    from inward.accounts.services import PermissionDenied
+    from inward.sit import paper
+    try:
+        req = paper.request(request.user, ship_id, request.POST.get("reason", ""), request.POST.get("asked_by", ""),
+                            request.POST.get("declared") == "1", request.FILES.get("evidence"))
+        if req.status == req.Status.APPROVED:
+            messages.success(request, f"Ship {ship_id} is now a paper transfer - never linked to an IW. Record the "
+                                      "Oracle receipt and the return to the source on Paper transfers.")
+        else:
+            messages.success(request, f"Paper transfer of Ship {ship_id} requested. The CFA Manager must approve it "
+                                      "(Approvals).")
+    except (paper.PaperError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect(request.POST.get("back") or "sit:paper")
+
+
+@require_POST
+@needs("SIT_PAPER_TRANSFER", modes=("REQUEST", "APPROVE"))
+def paper_legs(request, pk):
+    from inward.accounts.services import PermissionDenied
+    from inward.sit import paper
+    try:
+        pt = paper.record_legs(request.user, pk, request.POST.get("receipt_no", ""), request.POST.get("return_ship", ""))
+        pr = paper.proof(pt)
+        messages.success(request, f"{pt.number}: {pr.state}.")
+    except (paper.PaperError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect("sit:paper")
+
+
+@needs("SEARCH_REPORTS")
+def paper_evidence(request, doc_pk):
+    from django.http import HttpResponse
+    from inward.core import documents
+    from inward.core.models import Document
+    doc = get_object_or_404(Document, pk=doc_pk, doc_type="PAPER_TRANSFER_EVIDENCE")
+    resp = HttpResponse(documents.read(doc), content_type=doc.content_type)
+    inline = doc.content_type.startswith("image/") or doc.content_type == "application/pdf"
+    resp["Content-Disposition"] = f'{"inline" if inline else "attachment"}; filename="{doc.original_filename}"'
+    return resp

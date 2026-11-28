@@ -8,5 +8,6 @@ class SitConfig(AppConfig):
 
     def ready(self):
         from inward.accounts import approvals
-        from inward.sit import leftout
+        from inward.sit import leftout, paper
         approvals.register(leftout.BRING_BACK, leftout.apply_bring_back)
+        approvals.register(paper.PERM, paper.apply)

@@ -10,7 +10,9 @@
     <dt>Shipment date</dt><dd>{{ ship.shipment_date|date:"d-M-Y" }}</dd>
     <dt>Status</dt><dd><span class="chip {% if ship.status == 'REMOVED_NEVER_LINKED' %}chip-bad{% elif ship.status == 'PARTIAL' %}chip-warn{% endif %}">{{ ship.get_status_display }}</span>{% if ship.pre_go_live %} <span class="chip">Pre-go-live</span>{% endif %}{% if ship.has_issues %} <span class="chip chip-bad">Row issues - not linkable</span>{% endif %}</dd>
     <dt>Seen in</dt><dd>imports #{{ ship.first_seen_id }} to #{{ ship.last_seen_id }}</dd>
+    {% if pt %}<dt>Paper transfer</dt><dd><a href="{% url 'sit:paper' %}#pt-{{ pt.pk }}"><b>{{ pt.number }}</b></a> <span class="chip {% if pt_proof.ok %}chip-ok{% elif pt_proof.overdue %}chip-bad{% else %}chip-warn{% endif %}">{{ pt_proof.state }}</span></dd>{% endif %}
   </dl>
+  {% with ship_id=ship.ship_id %}{% include "sit/_paper_form.html" %}{% endwith %}
 </div>
 <div class="card">
   <h2>Ship total</h2>

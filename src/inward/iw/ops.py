@@ -241,6 +241,13 @@ def my_actions(user) -> list[tuple[Iw, Action]]:
     if left:
         out.insert(0, (None, Action(f"{left} Ship(s) left out of SIT without an IW - bring back or explain",
                                     reverse("sit:left_out"), "SIT")))
+    from inward.sit.paper import open_list
+    paper = open_list()
+    if paper:
+        late = sum(p.overdue for p in paper)
+        out.insert(0, (None, Action(f"{len(paper)} paper transfer(s) not yet proved in the IRR"
+                                    + (f" - {late} overdue" if late else "") + " - record the receipt / return",
+                                    reverse("sit:paper"), "SIT")))
     if "GRANT" in modes_for(user, "EMAIL_VERIFY"):
         n = len(comms.unverified_emails())
         if n:

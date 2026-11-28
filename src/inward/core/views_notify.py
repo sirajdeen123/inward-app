@@ -28,6 +28,7 @@ PURPOSES = {
     "EWB_TRANSPORTER": "Outbound transhipment - copy of the E-way bill Transporter ID update request to the source",
     "RMA_DAILY": "Material returns daily report (09:30)",
     "SIT_LEFT_OUT": "Ship left out of SIT without an IW (at the SIT import)",
+    "SIT_PAPER_TRANSFER": "Paper transfer approved - no material (a cancelled stock transfer)",
     "PACKAGING_CHANGE": "SKU packaging added / changed by a user (gathered every few minutes)",
 }
 EMAIL = re.compile(r"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$")

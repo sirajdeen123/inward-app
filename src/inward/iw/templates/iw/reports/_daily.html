@@ -13,6 +13,9 @@
 <h4>SIT Ships needing attention</h4>
 {% if r.ships %}<table class="rt"><tr><th>Ship</th><th>From</th><th>Status</th></tr>{% for s in r.ships %}<tr><td>{{ s.ship_id }}</td><td>{{ s.from_org_code }} {{ s.from_org_name }}</td><td>{{ s.get_status_display }}</td></tr>{% endfor %}</table>{% else %}<p>None.</p>{% endif %}
 
+<h4>Paper transfers not yet proved (no material - received and sent back on paper)</h4>
+{% if r.paper %}<table class="rt"><tr><th>Paper transfer</th><th>Ship</th><th>From</th><th>Approved</th><th>Receipt</th><th>Return</th><th>State</th></tr>{% for p in r.paper %}<tr{% if p.overdue %} style="color:#b00020"{% endif %}><td>{{ p.pt.number }}</td><td>{{ p.pt.ship_id }}</td><td>{{ p.pt.ship.from_org_code }} {{ p.pt.ship.from_org_name }}</td><td>{{ p.pt.approved_at|date:"d-M-Y" }} ({{ p.age_days }} d)</td><td>{{ p.pt.receipt_no|default:"-" }}</td><td>{{ p.pt.return_ship|default:"-" }}</td><td>{% if p.overdue %}<b>{{ p.state }}</b>{% else %}{{ p.state }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>None.</p>{% endif %}
+
 <h4>SED approvals pending / rejected</h4>
 {% if r.approvals %}<table class="rt"><tr><th>IW</th><th>MRA</th><th>Status</th><th>Requested</th></tr>{% for a in r.approvals %}<tr><td>{{ a.iw }}</td><td>{{ a.mra.label }}</td><td>{{ a.get_status_display }}</td><td>{{ a.created_at|date:"d-M-Y h:i A" }}</td></tr>{% endfor %}</table>{% else %}<p>None.</p>{% endif %}
 

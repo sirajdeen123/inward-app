@@ -512,6 +512,7 @@ class MailMessage(models.Model):
         PACKAGING_CHANGE = "PKG_CHANGE", "SKU packaging changes"
         EWB_TRANSPORTER = "EWB_TRANS", "E-way bill Transporter ID update request"
         SIT_LEFT_OUT = "SIT_LEFT", "Ship left out of SIT without an IW"
+        SIT_PAPER = "SIT_PAPER", "Paper transfer approved (no material)"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Waiting to send"

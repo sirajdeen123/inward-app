@@ -1,0 +1,11 @@
+{% extends "iw/mail/_base.html" %}
+{% block body %}
+<style>.rt{border-collapse:collapse;font-size:12px;margin:4px 0 10px}.rt th,.rt td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}.rt th{background:#eee}</style>
+<p><b>Paper transfer {{ pt.number }} approved - Ship {{ pt.ship.ship_id }} from {{ pt.ship.from_org_code }} {{ pt.ship.from_org_name }}.</b></p>
+<p>The source cancelled this stock transfer: no vehicle and no material came. It is received in Oracle and transferred back to the source on paper only, and it is never linked to an IW.</p>
+<table class="rt"><tr><th>Why</th><td>{{ pt.reason }}</td></tr><tr><th>Asked by</th><td>{{ pt.asked_by }} (evidence: {{ pt.evidence.original_filename }})</td></tr>
+<tr><th>Requested</th><td>{{ pt.requested_by }} {{ pt.requested_at|date:"d-M-Y h:i A" }}</td></tr><tr><th>Approved</th><td>{{ pt.approved_by }} {{ pt.approved_at|date:"d-M-Y h:i A" }}</td></tr></table>
+<table class="rt"><tr><th>SKU</th><th>Description</th><th>Qty</th></tr>{% for ln in lines %}<tr><td>{{ ln.sku }}</td><td>{{ ln.description }}</td><td style="text-align:right">{{ ln.quantity|floatformat:"-3" }}</td></tr>{% endfor %}
+<tr><th colspan="2">Total pieces</th><th style="text-align:right">{{ pieces|floatformat:"-3" }}</th></tr></table>
+<p style="font-size:12px;color:#666">The IRR must show our receipt with these quantities and the same quantities shipped back to the source within {{ days }} day{{ days|pluralize }}; until then it is on the Operations page and the 09:30 daily report (Stock Inward &rarr; SIT import &rarr; Paper transfers).</p>
+{% endblock %}

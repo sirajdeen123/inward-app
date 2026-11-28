@@ -1,0 +1,11 @@
+{% if paper_pending %}<p><span class="chip chip-warn">paper transfer waiting for the CFA Manager</span> requested by {{ paper_pending.requested_by }} - "{{ paper_pending.reason }}"</p>
+{% elif paper_can %}<details class="paper-form"><summary><b>Paper transfer - no material</b> <span class="muted small">the source cancelled it: received in Oracle and sent back on paper</span></summary>
+<form method="post" action="{% url 'sit:paper_request' ship_id %}" enctype="multipart/form-data" class="form">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ request.get_full_path }}">
+  <p class="small muted">The Ship is then never linked to an IW (no MRA, no unloading) and no alarm is raised when it leaves the SIT. Afterwards record our Oracle receipt and the return transfer; the IRR must show both within {{ paper_days|default:3 }} days. {% if paper_direct %}As CFA Manager it applies at once.{% else %}The CFA Manager approves.{% endif %}</p>
+  <label for="pr-{{ ship_id }}">Why *</label><input id="pr-{{ ship_id }}" name="reason" maxlength="300" minlength="10" required placeholder="e.g. 037 cancelled the consignment on 26-Nov, asked to receive in Oracle and transfer back">
+  <label for="pa-{{ ship_id }}">Who at the source asked *</label><input id="pa-{{ ship_id }}" name="asked_by" maxlength="120" minlength="3" required placeholder="name / e-mail">
+  <label for="pe-{{ ship_id }}">Their request (mail PDF / EML or screenshot) *</label><input id="pe-{{ ship_id }}" name="evidence" type="file" required accept=".pdf,.eml,.msg,.png,.jpg,.jpeg,.webp">
+  <label class="check"><input type="checkbox" name="declared" value="1" required> No vehicle and no material for this Ship came to the depot</label>
+  <button type="submit" class="btn">{% if paper_direct %}Make it a paper transfer{% else %}Request paper transfer{% endif %}</button>
+</form></details>{% endif %}

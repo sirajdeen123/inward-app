@@ -3,7 +3,7 @@
 {% block content %}
 <p><a href="{% url 'sit:home' %}">&larr; SIT import</a></p>
 <h1>Ships left out of SIT</h1>
-<p class="muted">Ships that dropped out of a SIT report without being linked to an IW (after go-live). They stay here. Back in a later SIT report: In SIT again by itself. The vehicle came: bring it back to link it - {% if back_direct %}as CFA Manager it applies at once{% else %}the CFA Manager approves{% endif %}; the IRR reconciliation still proves the receipt. No vehicle will come: explain it - {% if explain_direct %}applies at once{% else %}the CFA Manager approves{% endif %}; the Ship is then never linkable. Clerk and Godown are mailed (Cc CFA Manager) the moment a Ship is left out.</p>
+<p class="muted">Ships that dropped out of a SIT report without being linked to an IW (after go-live). They stay here. Back in a later SIT report: In SIT again by itself. The vehicle came: bring it back to link it - {% if back_direct %}as CFA Manager it applies at once{% else %}the CFA Manager approves{% endif %}; the IRR reconciliation still proves the receipt. No vehicle will come: explain it - {% if explain_direct %}applies at once{% else %}the CFA Manager approves{% endif %}; the Ship is then never linkable. The source cancelled it and it is only received and sent back on paper: make it a <a href="{% url 'sit:paper' %}">paper transfer</a> (evidence mandatory, the IRR proves both legs). Clerk and Godown are mailed (Cc CFA Manager) the moment a Ship is left out.</p>
 {% for x in rows %}<div class="card" id="ship-{{ x.ship.ship_id }}">
   <div class="bar"><h2 style="margin:0"><a href="{% url 'sit:ship' x.ship.ship_id %}">Ship {{ x.ship.ship_id }}</a></h2>
     <span class="chip{% if x.ship.status == 'REMOVED_NEVER_LINKED' %} chip-warn{% elif x.ship.status == 'BROUGHT_BACK' %} chip-ok{% endif %}">{{ x.ship.get_status_display }}</span>
@@ -21,6 +21,7 @@
       {% if can_explain and x.exception %}<form method="post" action="{% url 'web:exception_resolve' x.exception.pk %}" class="form">{% csrf_token %}<b>No vehicle will come - explain</b>
         <label for="n-{{ x.ship.ship_id }}">What happened *</label><input id="n-{{ x.ship.ship_id }}" name="note" maxlength="300" minlength="10" required placeholder="e.g. received in Oracle on receipt 44xxx without a vehicle / cancelled by the source">
         <button type="submit" class="btn">{% if explain_direct %}Explain{% else %}Request{% endif %}</button></form>{% endif %}
+      {% if x.paper_can or x.paper_pending %}<div>{% with ship_id=x.ship.ship_id paper_can=x.paper_can paper_pending=x.paper_pending %}{% include "sit/_paper_form.html" %}{% endwith %}</div>{% endif %}
       {% if not can_back and not can_explain %}<p class="muted">Bring back: Clerk / Supervisor ask, CFA Manager approves. Explain: Supervisor / CFA Manager.</p>{% endif %}
     </div>{% endif %}
   {% elif x.ship.status == 'BROUGHT_BACK' %}<p>{% if x.iw %}Linked to <a href="{% url 'iw:detail' x.iw.pk %}">{{ x.iw.iw_no }}</a>.{% else %}<b>Link it now</b> from the IW (Link Ships).{% endif %} <span class="muted">{{ x.settled.resolution_note }}</span></p>

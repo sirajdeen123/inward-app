@@ -110,6 +110,8 @@ def import_sit_file(path: Path, *, source: str, user=None, message_id: str = "",
             current[ship_id].quantities[sku] = ln.quantity
         linked, with_receipt = _linked_ships()
         excluded = set(SitShip.objects.filter(pre_go_live=True).values_list("ship_id", flat=True))
+        paper = set(SitShip.objects.filter(status=SitShip.Status.PAPER_TRANSFER).values_list("ship_id", flat=True))
+        excluded |= paper   # paper transfer approved (28-Nov-2026): leaving the SIT is expected, no alarm
         events = detect_changes(_ship_states(latest), current, (parsed.window_from, parsed.window_to),
                                 linked, with_receipt, excluded)
         SitChangeEvent.objects.bulk_create([
@@ -138,7 +140,9 @@ def import_sit_file(path: Path, *, source: str, user=None, message_id: str = "",
             else:
                 ship.last_seen = imp
                 ship.has_issues = ship_id in blocked
-                if ship_id in partial or ship.status == SitShip.Status.PARTIAL:
+                if ship.status == SitShip.Status.PAPER_TRANSFER:
+                    pass                                    # stays a paper transfer, never linkable
+                elif ship_id in partial or ship.status == SitShip.Status.PARTIAL:
                     ship.status = SitShip.Status.PARTIAL
                 else:
                     ship.status = SitShip.Status.IN_SIT

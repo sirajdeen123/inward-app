@@ -40,6 +40,8 @@ def alert(ship_ids: list[str], system_date, user: User | None = None) -> None:
     if not ships:
         return
     to, cc, _ = comms.internal(PURPOSE)
+    to = list(dict.fromkeys(to))                       # Clerk and Godown may share one address
+    cc = [a for a in dict.fromkeys(cc) if a not in to]
     sender = user if getattr(user, "is_authenticated", False) else _system_user()
     if (not to and not cc) or sender is None:
         return

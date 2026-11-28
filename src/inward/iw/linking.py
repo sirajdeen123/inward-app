@@ -167,6 +167,8 @@ def link_ship(user: User, iw_pk: int, ship_id: str, *, split: bool = False, spli
                  after={"ship": cand.ship.ship_id, "split": split, "split_reason": split_reason,
                         "other_iws": [str(i) for i in cand.other_iws], "baseline_import": cand.ship.last_seen_id,
                         "lscrr_no": link.lscrr_no, "lscrr_applied": link.lscrr_applied})
+    from inward.core.exceptions import auto_resolve_ship
+    auto_resolve_ship([cand.ship.ship_id], f"Ship linked to {iw.iw_no}")
     return link
 
 

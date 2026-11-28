@@ -8,7 +8,7 @@
         <button type="submit" class="btn btn-sm btn-primary">Upload</button></form>{% endif %}</div>
   {% endfor %}</div>
   <h3>Closure checks</h3>
-  <table class="tbl stack"><tbody>{% for g in close_gates %}<tr><td data-label="Check">{{ g.label }}</td><td data-label="Status">{% if g.ok %}<span class="chip chip-ok">OK</span>{% else %}<span class="chip chip-warn">{{ g.detail|default:"missing" }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  <table class="tbl stack"><tbody>{% for g in close_gates %}<tr><td data-label="Check">{{ g.label }}</td><td data-label="Status">{% if g.ok %}<span class="chip chip-ok">OK</span>{% else %}<span class="chip chip-warn">{{ g.detail|default:"missing" }}</span>{% if 'critical exception' in g.label %} <a href="{% url 'web:exceptions' %}">Critical exceptions</a>{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table>
   {% if iw.status == 'CLOSED' %}
     <p><span class="chip chip-ok">Closed</span> {% with c=closures.0 %}C{{ c.number }} · {{ c.closed_at|date:"d-M-Y h:i A" }} by {{ c.closed_by.username }}{% if c.report %} · <a href="{% url 'iw:closure_report' iw.pk c.number %}" target="_blank" rel="noopener">IRR Reconciliation Report</a>{% endif %}{% endwith %}</p>
     {% if can_reopen %}<form method="post" action="{% url 'iw:reopen_request' iw.pk %}" class="inline">{% csrf_token %}<label for="ro">Reopen - reason *</label><input id="ro" name="reason" required class="input-inline"><button type="submit" class="btn">Request reopen</button></form>{% endif %}

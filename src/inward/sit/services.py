@@ -146,6 +146,9 @@ def import_sit_file(path: Path, *, source: str, user=None, message_id: str = "",
         for e in events:
             if e.event in _REMOVED_STATUS:
                 SitShip.objects.filter(ship_id=e.ship_id).update(status=_REMOVED_STATUS[e.event])
+        from inward.core.exceptions import auto_resolve_ship   # a Ship back in SIT was not processed without a vehicle
+        auto_resolve_ship(current, f"Ship back in the SIT report of "
+                                   f"{parsed.system_date:%d-%m-%Y}" if parsed.system_date else "Ship back in the SIT report")
 
         imp.ship_count = len(current)
         imp.line_count = len(parsed.lines)

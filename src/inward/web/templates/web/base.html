@@ -50,6 +50,7 @@
 
     <div class="navgroup">System</div>
     <a href="{% url 'web:import_preview' %}" class="nav{% if request.resolver_match.url_name == 'import_preview' %} active{% endif %}">Import preview</a>
+    <a href="{% url 'web:exceptions' %}" class="nav{% if 'exception' in request.resolver_match.url_name %} active{% endif %}">Critical exceptions{% if critical_open %} <span class="badge">{{ critical_open }}</span>{% endif %}</a>
     <a href="{% url 'web:health' %}" class="nav{% if request.resolver_match.url_name == 'health' %} active{% endif %}">System health</a>
     {% endif %}
     <div class="grow"></div>

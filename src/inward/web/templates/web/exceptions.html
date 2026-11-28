@@ -1,0 +1,26 @@
+{% extends "web/base.html" %}
+{% block title %}Critical exceptions{% endblock %}
+{% block content %}
+<h1>Critical exceptions</h1>
+<p class="muted">Raised by the SIT import (a Ship removed from SIT without an IW, a Ship that grew) and by the IW checks. An open exception on a Ship blocks the closing of its IW. A Ship that comes back in a later SIT report, or is linked to an IW, is resolved automatically. Any other one: write what happened; {% if direct %}as CFA Manager your resolution applies at once{% else %}the CFA Manager approves it{% endif %}.</p>
+<div class="card"><h2>Open ({{ open|length }})</h2>
+  {% if open %}<table class="tbl stack"><thead><tr><th>Raised</th><th>What</th><th>Exception</th><th>What the app knows</th><th>Resolve</th></tr></thead>
+  <tbody>{% for x in open %}<tr>
+    <td data-label="Raised">{{ x.e.created_at|date:"d-M-Y h:i A" }}</td>
+    <td data-label="What"><b>{{ x.what }}</b>{% if x.iw %}<div><a href="{% url 'iw:detail' x.iw.pk %}">{{ x.iw.iw_no }}</a> <span class="chip chip-warn">closing blocked</span></div>{% endif %}</td>
+    <td data-label="Exception">{{ x.e.message }}<div class="muted small">{{ x.e.code }}</div></td>
+    <td data-label="Knows" class="small">{% if x.ship %}From {{ x.ship.from_org_code }} {{ x.ship.from_org_name }}{% if x.ship.shipment_date %} · shipped {{ x.ship.shipment_date|date:"d-M-Y" }}{% endif %} · now {{ x.ship.get_status_display }}{% for sku, q in x.lines %}<br><span class="mono">{{ sku }}</span> {{ q|floatformat:"-3" }}{% endfor %}{% else %}-{% endif %}</td>
+    <td data-label="Resolve">{% if x.pending %}<span class="chip chip-warn">waiting for the CFA Manager</span>
+      {% elif can_request %}<form method="post" action="{% url 'web:exception_resolve' x.e.pk %}" class="form">{% csrf_token %}
+        <label class="sr-only" for="ex-{{ x.e.pk }}">What happened</label>
+        <input id="ex-{{ x.e.pk }}" name="note" maxlength="300" minlength="10" required placeholder="e.g. received in Oracle on receipt 44xxx without a vehicle IW - checked with ...">
+        <button type="submit" class="btn btn-sm">{% if direct %}Resolve{% else %}Request resolution{% endif %}</button></form>
+      {% else %}<span class="muted">System Supervisor / CFA Manager</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">Nothing open.</p>{% endif %}
+</div>
+{% if resolved %}<details class="card"><summary><b>Resolved - last {{ resolved|length }}</b></summary>
+  <table class="tbl stack"><thead><tr><th>Resolved</th><th>What</th><th>Exception</th><th>How</th><th>By</th></tr></thead>
+  <tbody>{% for x in resolved %}<tr><td data-label="Resolved">{{ x.e.resolved_at|date:"d-M-Y h:i A" }}</td><td data-label="What">{{ x.what }}{% if x.iw %} · {{ x.iw.iw_no }}{% endif %}</td>
+    <td data-label="Exception" class="small">{{ x.e.message }}</td><td data-label="How">{{ x.e.resolution_note }}</td><td data-label="By">{{ x.e.resolved_by|default:"automatic" }}</td></tr>{% endfor %}</tbody></table>
+</details>{% endif %}
+{% endblock %}

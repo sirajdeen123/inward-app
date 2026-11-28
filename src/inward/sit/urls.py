@@ -10,6 +10,7 @@ urlpatterns = [
     path("ships/", views.ship_list, name="ships"),
     path("ships/pre-go-live/", views.mark_pre_go_live, name="mark_pre_go_live"),
     path("left-out/", views.left_out, name="left_out"),
+    path("left-out/pre-go-live/", views.pre_go_live_settle, name="pre_go_live_settle"),
     path("left-out/<str:ship_id>/bring-back/", views.bring_back, name="bring_back"),
     path("paper/", views.paper_list, name="paper"),
     path("paper/<int:pk>/legs/", views.paper_legs, name="paper_legs"),

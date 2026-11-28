@@ -192,6 +192,7 @@ def left_out(request):
     from inward.sit import leftout
     back = modes_for(request.user, leftout.BRING_BACK)
     expl = modes_for(request.user, RESOLVE)
+    pre = modes_for(request.user, leftout.PRE_GO_LIVE)
     from inward.sit import paper
     can, direct = _paper_modes(request.user)
     rows = leftout.rows()
@@ -202,7 +203,31 @@ def left_out(request):
     return render(request, "sit/left_out.html", {
         "rows": rows, "can_back": bool(back & {"REQUEST", "APPROVE"}), "back_direct": "APPROVE" in back,
         "can_explain": bool(expl & {"REQUEST", "APPROVE"}), "explain_direct": "APPROVE" in expl,
-        "paper_direct": direct})
+        "paper_direct": direct, "pre": leftout.pre_go_live_candidates(), "go_live": leftout.go_live(),
+        "can_pre": bool(pre & {"REQUEST", "APPROVE"}), "pre_direct": "APPROVE" in pre})
+
+
+@require_POST
+@needs("SIT_PRE_GO_LIVE_SETTLE", modes=("REQUEST", "APPROVE"))
+def pre_go_live_settle(request):
+    from datetime import date
+    from inward.accounts.services import PermissionDenied
+    from inward.sit import leftout
+    try:
+        try:
+            arrived = date.fromisoformat(request.POST.get("arrived_on", ""))
+        except ValueError:
+            arrived = None
+        ids = request.POST.getlist("ship_id")
+        req = leftout.request_pre_go_live(request.user, ids, arrived, request.POST.get("reason", ""))
+        if req.status == req.Status.APPROVED:
+            messages.success(request, f"{len(ids)} Ship(s) settled as pre-go-live vehicles.")
+        else:
+            messages.success(request, f"Pre-go-live settlement of {len(ids)} Ship(s) requested. The CFA Manager "
+                                      "approves it once (Approvals).")
+    except (leftout.LeftOutError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect("sit:left_out")
 
 
 @require_POST

@@ -11,3 +11,4 @@ class SitConfig(AppConfig):
         from inward.sit import leftout, paper
         approvals.register(leftout.BRING_BACK, leftout.apply_bring_back)
         approvals.register(paper.PERM, paper.apply)
+        approvals.register(leftout.PRE_GO_LIVE, leftout.apply_pre_go_live)

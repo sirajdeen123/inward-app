@@ -39,6 +39,8 @@ PERMISSIONS = {
     "IW_VOID": "VOID IW (before MRA only)",
     "IW_CORRECT": "Correct an IW after its MRA, before any ERP entry (reopened; the MRA is re-issued)",
     "SIT_BRING_BACK": "Bring back a Ship left out of SIT without an IW, so it can be linked (CFA Manager approves)",
+    "SIT_PRE_GO_LIVE_SETTLE": "Settle Ships left out of SIT as pre-go-live vehicles (shipped and arrived before go-live, "
+                              "receipt posted later - CFA Manager approves)",
     "SIT_PAPER_TRANSFER": "Paper transfer - a Ship the source cancelled: received in Oracle and sent back on paper, no "
                           "material, never linked to an IW (CFA Manager approves)",
     "RECON_MEASURE_ACCEPT": "IRR reconciliation: accept a weight / litre difference when every count matches (CFA Manager approves)",
@@ -78,6 +80,7 @@ MATRIX: dict[str, dict[str, str]] = {
     "IW_CORRECT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},
     "SIT_BRING_BACK": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},          # 28-Nov-2026
     "SIT_PAPER_TRANSFER": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},      # 28-Nov-2026
+    "SIT_PRE_GO_LIVE_SETTLE": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},  # 28-Nov-2026
     "RECON_MEASURE_ACCEPT": {"DEPOT_CLERK": R, "SYSTEM_SUPERVISOR": R, "CFA_MANAGER": A},   # 26-Nov-2026
     "MAIL_PENDING_RELEASE": {"CFA_MANAGER": G},
     "MASTER_UPLOAD": {"CFA_MANAGER": G},     # 21-Nov-2026: the CFA Manager may give it to others (Roles)

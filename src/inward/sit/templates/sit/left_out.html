@@ -4,6 +4,18 @@
 <p><a href="{% url 'sit:home' %}">&larr; SIT import</a></p>
 <h1>Ships left out of SIT</h1>
 <p class="muted">Ships that dropped out of a SIT report without being linked to an IW (after go-live). They stay here. Back in a later SIT report: In SIT again by itself. The vehicle came: bring it back to link it - {% if back_direct %}as CFA Manager it applies at once{% else %}the CFA Manager approves{% endif %}; the IRR reconciliation still proves the receipt. No vehicle will come: explain it - {% if explain_direct %}applies at once{% else %}the CFA Manager approves{% endif %}; the Ship is then never linkable. The source cancelled it and it is only received and sent back on paper: make it a <a href="{% url 'sit:paper' %}">paper transfer</a> (evidence mandatory, the IRR proves both legs). Clerk and Godown are mailed (Cc CFA Manager) the moment a Ship is left out.</p>
+{% if pre and can_pre %}<div class="card" id="pre-go-live"><h2>Pre-go-live vehicles ({{ pre|length }})</h2>
+  <p class="muted small">Shipped before go-live ({{ go_live|date:"d-M-Y" }}): if the vehicle also arrived before go-live and only the Oracle receipt was posted afterwards, no IW is needed. Tick them, give the arrival date and why - {% if pre_direct %}as CFA Manager it applies at once{% else %}the CFA Manager approves the batch once{% endif %}. Each Ship is then Pre-go-live, its exception resolved with its receipt, never linkable. A vehicle that came on or after go-live needed an IW - bring it back, explain it or make it a paper transfer.</p>
+  <form method="post" action="{% url 'sit:pre_go_live_settle' %}" class="form">{% csrf_token %}
+  <table class="tbl stack"><thead><tr><th><span class="sr-only">Tick</span></th><th>Ship</th><th>From</th><th>Shipped</th><th class="num">Pieces</th><th>Oracle receipt (IRR dates)</th></tr></thead>
+  <tbody>{% for c in pre %}<tr><td><input type="checkbox" name="ship_id" value="{{ c.ship.ship_id }}" aria-label="Tick Ship {{ c.ship.ship_id }}"></td>
+    <td data-label="Ship"><a href="{% url 'sit:ship' c.ship.ship_id %}">{{ c.ship.ship_id }}</a></td><td data-label="From">{{ c.ship.from_org_code }} {{ c.ship.from_org_name }}</td>
+    <td data-label="Shipped">{{ c.ship.shipment_date|date:"d-M-Y" }}</td><td data-label="Pieces" class="num">{{ c.pieces|floatformat:"-3" }}</td>
+    <td data-label="Receipt">{% for no, days in c.receipts %}<span class="mono">{{ no }}</span> ({% for d in days %}{{ d|date:"d-M" }}{% if not forloop.last %}, {% endif %}{% endfor %}){% if not forloop.last %}<br>{% endif %}{% empty %}<span class="chip chip-warn">not in the IRR</span>{% endfor %}</td></tr>{% endfor %}</tbody></table>
+  <label for="pgl-date">Vehicle(s) arrived on * (before {{ go_live|date:"d-M-Y" }})</label><input id="pgl-date" name="arrived_on" type="date" required>
+  <label for="pgl-why">Why *</label><input id="pgl-why" name="reason" maxlength="300" minlength="10" required placeholder="e.g. vehicles unloaded before go-live; receipts posted in Oracle on 17 - 23 Oct">
+  <button type="submit" class="btn btn-primary">{% if pre_direct %}Settle as pre-go-live{% else %}Request pre-go-live settlement{% endif %}</button></form>
+</div>{% endif %}
 {% for x in rows %}<div class="card" id="ship-{{ x.ship.ship_id }}">
   <div class="bar"><h2 style="margin:0"><a href="{% url 'sit:ship' x.ship.ship_id %}">Ship {{ x.ship.ship_id }}</a></h2>
     <span class="chip{% if x.ship.status == 'REMOVED_NEVER_LINKED' %} chip-warn{% elif x.ship.status == 'BROUGHT_BACK' %} chip-ok{% endif %}">{{ x.ship.get_status_display }}</span>
@@ -11,7 +23,7 @@
   <details><summary>{{ x.lines|length }} SKU(s), {{ x.pieces|floatformat:"-3" }} pieces</summary><table class="tbl"><thead><tr><th>SKU</th><th>Description</th><th class="num">Qty</th></tr></thead>
     <tbody>{% for ln in x.lines %}<tr><td class="mono">{{ ln.sku }}</td><td>{{ ln.description }}</td><td class="num">{{ ln.quantity|floatformat:"-3" }}</td></tr>{% endfor %}</tbody></table></details>
   {% if x.ship.status == 'REMOVED_NEVER_LINKED' %}
-    {% if x.pending %}<p><span class="chip chip-warn">{% if x.pending.permission_id == 'SIT_BRING_BACK' %}bring-back{% else %}explanation{% endif %} waiting for the CFA Manager</span> requested by {{ x.pending.requested_by }} - "{{ x.pending.reason }}"</p>
+    {% if x.pending %}<p><span class="chip chip-warn">{% if x.pending.permission_id == 'SIT_BRING_BACK' %}bring-back{% elif x.pending.permission_id == 'SIT_PRE_GO_LIVE_SETTLE' %}pre-go-live vehicle{% else %}explanation{% endif %} waiting for the CFA Manager</span> requested by {{ x.pending.requested_by }} - "{{ x.pending.reason }}"</p>
     {% else %}<div class="grid2">
       {% if can_back %}<form method="post" action="{% url 'sit:bring_back' x.ship.ship_id %}" class="form">{% csrf_token %}<b>The vehicle came / is coming - bring back to link</b>
         <label for="v-{{ x.ship.ship_id }}">Vehicle No *</label><input id="v-{{ x.ship.ship_id }}" name="vehicle" maxlength="20" required>

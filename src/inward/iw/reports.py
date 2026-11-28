@@ -53,7 +53,8 @@ def daily_escalation(day: date | None = None) -> dict:
     approvals = [a for a in ops.approval_board() if a.status in ("REQUESTED", "REJECTED", "MANUAL_PENDING")]
     from inward.sit.models import SitShip
     ships = SitShip.objects.filter(pre_go_live=False, status__in=[SitShip.Status.PARTIAL, SitShip.Status.REMOVED_NO_RECEIPT,
-                                                                   SitShip.Status.REMOVED_NEVER_LINKED]).order_by("status", "ship_id")
+                                                                   SitShip.Status.REMOVED_NEVER_LINKED,
+                                                                   SitShip.Status.BROUGHT_BACK]).order_by("status", "ship_id")
     releases = [r for r in MailRelease.objects.select_related("iw") if r.iw.mails.exclude(status=MailMessage.Status.SENT)
                 .filter(purpose__in=[P.MRA, P.SED_NOTIFY, P.SED_APPROVAL]).exists()]
     claim = sum((ln.claimable for r in open_sed for ln in r.iw.sed_lines.all()), Decimal(0))

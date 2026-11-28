@@ -1,0 +1,13 @@
+{% extends "iw/mail/_base.html" %}
+{% block body %}
+<style>.rt{border-collapse:collapse;font-size:12px;margin:4px 0 10px}.rt th,.rt td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}.rt th{background:#eee}</style>
+<p><b style="color:#b00020">{{ rows|length }} Ship{{ rows|pluralize }} left out of the SIT report of {{ day }} without being linked to an IW.</b></p>
+<p>Oracle no longer shows {{ rows|pluralize:"this Ship,these Ships" }} in transit, but no vehicle IW was made for {{ rows|pluralize:"it,them" }} here. Check today:</p>
+<ul style="font-size:13px"><li><b>The vehicle came or is coming</b> - Stock Inward &rarr; SIT import &rarr; <b>Left out of SIT</b> &rarr; "Bring back to link" (the CFA Manager approves), then link it to the IW.</li>
+<li><b>No vehicle will come</b> (received in Oracle without a vehicle, cancelled, moved) - explain it there; the CFA Manager approves.</li>
+<li>If a later SIT report shows the Ship again, it goes back to In SIT by itself.</li></ul>
+<table class="rt"><tr><th>Ship</th><th>From</th><th>Shipped</th><th>Last in SIT</th><th>SKU</th><th>Description</th><th>Qty</th></tr>
+{% for r in rows %}{% for ln in r.lines %}<tr>{% if forloop.first %}<td rowspan="{{ r.lines|length }}"><b>{{ r.ship.ship_id }}</b></td><td rowspan="{{ r.lines|length }}">{{ r.ship.from_org_code }} {{ r.ship.from_org_name }}</td><td rowspan="{{ r.lines|length }}">{{ r.ship.shipment_date|date:"d-M-Y"|default:"-" }}</td><td rowspan="{{ r.lines|length }}">{{ r.ship.last_seen.system_date|date:"d-M-Y"|default:"-" }}</td>{% endif %}
+  <td>{{ ln.sku }}</td><td>{{ ln.description }}</td><td style="text-align:right">{{ ln.quantity|floatformat:"-3" }}</td></tr>{% empty %}<tr><td><b>{{ r.ship.ship_id }}</b></td><td>{{ r.ship.from_org_code }} {{ r.ship.from_org_name }}</td><td colspan="5">-</td></tr>{% endfor %}{% endfor %}</table>
+<p style="font-size:12px;color:#666">It stays on the Operations page, the SIT screen and the 09:30 daily report until it is brought back or explained.</p>
+{% endblock %}

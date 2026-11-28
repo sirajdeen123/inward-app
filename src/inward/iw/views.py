@@ -122,7 +122,8 @@ def iw_detail(request, pk):
         lk.totals = link_totals(lk.sorted_lines)
         all_lines += lk.sorted_lines
     linked_ids = set(ShipLink.objects.filter(iw__status__in=LIVE).values_list("ship_id", flat=True))
-    linkable = (SitShip.objects.filter(status__in=[SitShip.Status.IN_SIT, SitShip.Status.PARTIAL], pre_go_live=False,
+    linkable = (SitShip.objects.filter(status__in=[SitShip.Status.IN_SIT, SitShip.Status.PARTIAL,
+                                                   SitShip.Status.BROUGHT_BACK], pre_go_live=False,
                                        has_issues=False).exclude(ship_id__in=linked_ids).order_by("ship_id"))
     void_modes = modes_for(request.user, "IW_VOID")
     pending_correct = ApprovalRequest.objects.filter(permission_id="IW_CORRECT", entity_type="iw", entity_id=str(iw.pk),

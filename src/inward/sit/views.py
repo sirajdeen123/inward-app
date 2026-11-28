@@ -50,6 +50,7 @@ def sit_home(request):
         "latest": latest, "events": events, "upload_form": UploadForm(),
         "status_counts": [(s.label, counts.get(s.value, 0), s.value) for s in SitShip.Status],
         "pre_go_live": SitShip.objects.filter(pre_go_live=True).count(),
+        "left_out": SitShip.objects.filter(status=SitShip.Status.REMOVED_NEVER_LINKED, pre_go_live=False).count(),
     })
 
 
@@ -175,3 +176,34 @@ def import_detail(request, pk):
     imp = get_object_or_404(SitImport.objects.select_related("batch"), pk=pk)
     return render(request, "sit/import_detail.html", {"imp": imp, "events": _decorate(list(imp.events.all())),
                                                       "issues": imp.issues.all()})
+
+
+@needs("SEARCH_REPORTS")
+def left_out(request):
+    """Ships left out of the SIT without an IW (28-Nov-2026): bring back (CFA Manager approves) or explain."""
+    from inward.accounts.services import modes_for
+    from inward.core.exceptions import RESOLVE
+    from inward.sit import leftout
+    back = modes_for(request.user, leftout.BRING_BACK)
+    expl = modes_for(request.user, RESOLVE)
+    return render(request, "sit/left_out.html", {
+        "rows": leftout.rows(), "can_back": bool(back & {"REQUEST", "APPROVE"}), "back_direct": "APPROVE" in back,
+        "can_explain": bool(expl & {"REQUEST", "APPROVE"}), "explain_direct": "APPROVE" in expl})
+
+
+@require_POST
+@needs("SIT_BRING_BACK", modes=("REQUEST", "APPROVE"))
+def bring_back(request, ship_id):
+    from inward.accounts.services import PermissionDenied
+    from inward.sit import leftout
+    try:
+        req = leftout.request_bring_back(request.user, ship_id, request.POST.get("vehicle", ""),
+                                         request.POST.get("lr", ""), request.POST.get("reason", ""))
+        if req.status == req.Status.APPROVED:
+            messages.success(request, f"Ship {ship_id} brought back - it can now be linked to the IW.")
+        else:
+            messages.success(request, f"Bring-back of Ship {ship_id} requested. The CFA Manager must approve it "
+                                      "(Approvals).")
+    except (leftout.LeftOutError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect("sit:left_out")

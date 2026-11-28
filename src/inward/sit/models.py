@@ -72,6 +72,8 @@ class SitShip(models.Model):
         REMOVED_NO_RECEIPT = "REMOVED_NO_RECEIPT", "Removed - receipt not entered"
         REMOVED_NEVER_LINKED = "REMOVED_NEVER_LINKED", "Removed - never linked (CRITICAL)"
         OUT_OF_WINDOW = "OUT_OF_WINDOW", "Out of report window"
+        BROUGHT_BACK = "BROUGHT_BACK", "Left out - brought back to link (approved)"   # 28-Nov-2026
+        LEFT_OUT_EXPLAINED = "LEFT_OUT_EXPLAINED", "Left out - explained (not linkable)"
 
     ship_id = models.CharField(max_length=20, primary_key=True)
     from_org_code = models.CharField(max_length=10)

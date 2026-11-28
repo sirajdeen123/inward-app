@@ -236,6 +236,11 @@ def my_actions(user) -> list[tuple[Iw, Action]]:
     for r in open_iws():
         for a in r.actions:
             out.append((r.iw, a))
+    from inward.sit.leftout import open_count
+    left = open_count()
+    if left:
+        out.insert(0, (None, Action(f"{left} Ship(s) left out of SIT without an IW - bring back or explain",
+                                    reverse("sit:left_out"), "SIT")))
     if "GRANT" in modes_for(user, "EMAIL_VERIFY"):
         n = len(comms.unverified_emails())
         if n:

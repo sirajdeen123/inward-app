@@ -91,6 +91,9 @@ def apply_resolve(req: ApprovalRequest, approver: User) -> None:
         raise ExceptionError("This exception is already resolved.")
     e.resolved_at, e.resolved_by, e.resolution_note = timezone.now(), approver, req.reason[:500]
     e.save(update_fields=["resolved_at", "resolved_by", "resolution_note"])
+    if e.code == NEVER_LINKED and e.entity_type == "ship":
+        from inward.sit.leftout import explained
+        explained(e.entity_id, approver, req.reason)
     audit.record("EXCEPTION_RESOLVED", "exception", e.pk, user=approver,
                  after={"code": e.code, "entity": f"{e.entity_type} {e.entity_id}", "note": req.reason,
                         "requested_by": str(req.requested_by)})

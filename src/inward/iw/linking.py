@@ -72,7 +72,7 @@ def ship_candidate(iw: Iw, ship_id: str) -> ShipCandidate:
     cand = ShipCandidate(ship=ship)
     if not iw.load_type.has_inbound_sit:
         cand.blockers.append(f"Load type '{iw.load_type}' does not carry inbound SIT Ships.")
-    if ship.status not in (SitShip.Status.IN_SIT, SitShip.Status.PARTIAL):
+    if ship.status not in (SitShip.Status.IN_SIT, SitShip.Status.PARTIAL, SitShip.Status.BROUGHT_BACK):
         cand.blockers.append(f"Ship is no longer pending in SIT ({ship.get_status_display()}).")
     if ship.has_issues:
         cand.blockers.append("The SIT report has row issues for this Ship (e.g. unknown UOM); resolve them first.")

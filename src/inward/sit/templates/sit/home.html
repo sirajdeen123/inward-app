@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% block title %}SIT import{% endblock %}
 {% block content %}
+{% if left_out %}<div class="alert alert-error" role="alert"><b>{{ left_out }} Ship{{ left_out|pluralize }} left out of SIT without an IW.</b> Bring back to link (CFA Manager approves) or explain: <a href="{% url 'sit:left_out' %}">Left out of SIT</a></div>{% endif %}
 <h1>01 · SIT Import &amp; Monitoring</h1>
 
 <div class="grid2">
@@ -25,7 +26,7 @@
       {% endfor %}
       <tr><td><a href="{% url 'sit:ships' %}?pre_go_live=1">Marked Pre-go-live</a></td><td class="num">{{ pre_go_live }}</td></tr>
     </tbody></table>
-    <p><a href="{% url 'sit:ships' %}">All Ships</a> · <a href="{% url 'sit:imports' %}">Import history</a></p>
+    <p><a href="{% url 'sit:ships' %}">All Ships</a> · <a href="{% url 'sit:left_out' %}">Left out of SIT</a> · <a href="{% url 'sit:imports' %}">Import history</a></p>
   </div>
 </div>
 

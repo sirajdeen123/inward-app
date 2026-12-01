@@ -6,6 +6,7 @@
 {% for r in c.references %}<tr><td style="border:1px solid #ccc">{{ r.kind }}</td><td style="border:1px solid #ccc"><b>{{ r.ref }}</b></td><td style="border:1px solid #ccc">{{ r.detail }}</td></tr>{% endfor %}
 </table>
 {% if c.sed %}<p><b>Short / Excess / Damage:</b> short {{ c.sed_totals.short }} pcs, excess {{ c.sed_totals.excess }} pcs, damage {{ c.sed_totals.damage }} pcs - details in the attached MRA.</p>
+{% if photos %}<p><b>Damage photos:</b> {{ photos }} photo{{ photos|pluralize }} of the damaged material {% if photo_pdf %}in the attached PDF, under each damaged SKU{% else %}attached{% endif %}.</p>{% endif %}
 {% else %}<p>The consignment was received in full as per documents.</p>{% endif %}
 <p>Regards,</p>
 {% endblock %}

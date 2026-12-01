@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ iw.iw_no }} {{ rev.label }} damage photos</title>
+</head>
+<body>
+<div class="runhead"><table class="rh"><tr>
+  <td class="rh-logo">{% if logo %}<img src="{{ logo }}" alt="logo">{% endif %}</td>
+  <td class="rh-co">{% if depot.company %}<div class="co">{{ depot.company }}</div>{% endif %}<div>Depot {{ depot.code }} · {{ depot.name }}</div>{% if depot.cfa %}<div>Operated by: {{ depot.cfa }} (CFA)</div>{% endif %}
+    <div class="doc">DAMAGE PHOTOS</div></td>
+  <td class="rh-iw"><div class="iwno">{{ iw.iw_no }} · MRA {{ rev.label }}</div><div>Vehicle {{ iw.vehicle_no }}</div><div>Arrived {{ arrival|date:"d-M-Y h:i A" }}</div></td></tr></table></div>
+<div class="runfoot">{{ iw.iw_no }} · MRA {{ rev.label }} · damage photos</div>
+<main>
+  <p>Photos of the material received damaged on this vehicle - the quantities and values are in the attached MRA {{ rev.label }}.</p>
+  <table class="tbl"><thead><tr><th class="num">#</th><th>Reference</th><th>Floor SKU / SKU</th><th>Description</th><th class="num">Damaged pcs</th><th>Remarks</th><th class="num">Photos</th></tr></thead>
+    <tbody>{% for x in lines %}{% with ln=x.ln %}<tr><td class="num">{{ forloop.counter }}</td><td>{{ ln.source_label }}</td><td class="mono b">{{ ln.floor_sku }}<div class="small">{{ ln.sku }}</div></td><td>{{ ln.description }}</td>
+      <td class="num b">{{ ln.damage_qty|floatformat:"-3" }}</td><td>{{ ln.get_damage_kind_display|default:"" }}{% if ln.damage_remarks %} - {{ ln.damage_remarks }}{% endif %}</td><td class="num">{{ x.photos|length }}</td></tr>{% endwith %}{% endfor %}</tbody></table>
+  {% for x in lines %}{% if x.photos %}
+  <section class="dmg-photos">
+    <h2>{{ forloop.counter }}. {{ x.ln.floor_sku }} · {{ x.ln.description|truncatechars:50 }} · {{ x.ln.damage_qty|floatformat:"-3" }} pcs damaged</h2>
+    <div class="ph-grid">{% for p in x.photos %}<figure class="ph"><img src="{{ p.src }}" alt="Photo {{ p.n }} of {{ x.ln.floor_sku }}"><figcaption>{{ x.ln.floor_sku }} · photo {{ p.n }}</figcaption></figure>{% endfor %}</div>
+  </section>{% endif %}{% endfor %}
+</main>
+</body>
+</html>

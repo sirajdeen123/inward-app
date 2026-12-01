@@ -224,6 +224,31 @@ def _photos(iw: Iw) -> list:
     return [p.preview or p.original for p in SedPhoto.objects.filter(line__iw=iw).select_related("preview", "original")]
 
 
+def damage_photos_pdf(iw: Iw, rev, user: User | None = None):
+    """The damage photos for the source (01-Dec-2026): one PDF - each damaged line with its photos - attached to the
+    MRA mail. None when there is no damage photo, or where WeasyPrint is not installed (the loose photos go then)."""
+    import base64
+
+    from inward.core import pdf
+    from inward.web.context import depot_info
+    lines = []
+    for ln in (iw.sed_lines.filter(photos__isnull=False).distinct()
+               .prefetch_related("photos__preview", "photos__original").order_by("source_key", "floor_sku", "sku")):
+        photos = [{"src": f"data:{d.content_type};base64,{base64.b64encode(documents.read(d)).decode()}", "n": i}
+                  for i, d in enumerate((p.preview or p.original for p in ln.photos.all()), start=1)]
+        lines.append({"ln": ln, "photos": photos})
+    if not lines:
+        return None
+    html = pdf.render_html("iw/damage_photos_pdf.html", {
+        "iw": iw, "rev": rev, "lines": lines, "depot": depot_info(), "logo": branding.logo_data_uri(),
+        "arrival": timezone.localtime(iw.arrival_at)})
+    data = pdf.html_to_pdf(html, "inward/recon.css")
+    if data is None:
+        return None
+    return documents.store(data, filename=f"{iw.iw_no} {rev.label} damage photos.pdf", content_type="application/pdf",
+                           doc_type="MRA_DAMAGE_PHOTOS", user=user, links=[("iw", iw.pk, "damage_photos")])
+
+
 def send_blockers(iw: Iw) -> list[str]:
     out = []
     last = iw.mras.first()
@@ -271,9 +296,14 @@ def send_mra(user: User, iw_pk: int, extra_cc: str = "") -> list[MailMessage]:
             cc.append(e)
     c = rev.content
     base = f"{iw.iw_no} MRA-{rev.label}"
+    # 01-Dec-2026: damage photos go to the source with the MRA - one PDF, or the loose photos where no PDF can be made
+    n_photos = SedPhoto.objects.filter(line__iw=iw).count()
+    pack = damage_photos_pdf(iw, rev, user) if n_photos else None
+    photo_docs = [pack] if pack else (_photos(iw) if n_photos else [])
     mails = [_queue(iw, P.MRA, rev, base, to, cc,
                     f"MRA {iw.iw_no} {rev.label} - {iw.vehicle_no} - Depot {c['depot']['code']} {c['depot']['name']}",
-                    "iw/mail/mra.html", {"c": c}, [rev.pdf], user)]
+                    "iw/mail/mra.html", {"c": c, "photos": n_photos, "photo_pdf": pack is not None},
+                    [rev.pdf, *photo_docs], user)]
     if sed.totals(iw).any:
         # one SED mail (22-Oct-2026): the approval request To the Depot Manager carries the full SED notification;
         # everyone on the SED notification list is copied - no second mail with the same content

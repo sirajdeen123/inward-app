@@ -1,0 +1,21 @@
+{% with s=r.summary %}
+<h2>Inward Register · arrivals {{ r.from|date:"d-M-Y" }} to {{ r.to|date:"d-M-Y" }}{% if not r.with_sed %} · without SED{% endif %}</h2>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">IWs arrived</div><div class="kpi-value">{{ s.iws }}</div></div>
+  <div class="kpi"><div class="kpi-label">Closed</div><div class="kpi-value">{{ s.closed }}</div></div>
+  <div class="kpi"><div class="kpi-label">Not closed yet</div><div class="kpi-value">{{ s.open }}</div></div>
+  <div class="kpi"><div class="kpi-label">Unloading Rs (paid)</div><div class="kpi-value">{{ s.charge|floatformat:2 }} <small>({{ s.paid|floatformat:2 }})</small></div></div>
+  {% if r.with_sed %}<div class="kpi"><div class="kpi-label">SED claimable Rs</div><div class="kpi-value">{{ s.claim|floatformat:2 }}</div></div>{% endif %}
+  <div class="kpi"><div class="kpi-label">Avg days to close</div><div class="kpi-value">{{ s.avg_close|default:"-" }}</div></div>
+</div>
+<p class="muted small">The Excel holds: Summary, IW Register, Ships ({{ r.ships|length }}), Unloading ({{ r.unloading|length }}){% if r.with_sed %}, SED Lines ({{ r.sed|length }}){% endif %}, Changes &amp; exceptions ({{ r.changes|length }}).{% if r.register|length > 50 %} The first 50 IWs are shown below.{% endif %}</p>
+{% if r.register %}<table class="tbl stack"><thead><tr><th>IW</th><th>Arrival</th><th>Status</th><th>Load type</th><th>Source</th><th>Vehicle</th><th class="num">Pieces</th>{% if r.with_sed %}<th class="num">SED Rs</th>{% endif %}<th>MRA</th><th>Closed on</th></tr></thead>
+<tbody>{% for x in preview %}<tr><td data-label="IW"><b>{{ x.0 }}</b></td><td data-label="Arrival">{{ x.1|date:"d-M-Y" }} {{ x.2|time:"h:i A" }}</td><td data-label="Status">{{ x.3 }}</td><td data-label="Load type">{{ x.4 }}</td>
+  <td data-label="Source">{{ x.5 }} {{ x.6 }}</td><td data-label="Vehicle">{{ x.7 }}</td><td data-label="Pieces" class="num">{{ x.15|floatformat:"-3" }}</td>
+  {% if r.with_sed %}<td data-label="SED Rs" class="num">{% with v=x|slice:"28:29" %}{{ v.0|floatformat:2 }}{% endwith %}</td>{% endif %}
+  <td data-label="MRA">{% with v=x|slice:"-11:-10" %}{{ v.0 }}{% endwith %}</td><td data-label="Closed on">{% with v=x|slice:"-5:-4" %}{{ v.0|date:"d-M-Y"|default:"-" }}{% endwith %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="muted">No IW arrived in this period.</p>{% endif %}
+{% endwith %}
+{% if reg_mails %}<h3>Inward Register e-mails</h3><table class="tbl stack"><thead><tr><th>Queued</th><th>By</th><th>To</th><th>Subject</th><th>Mail</th></tr></thead>
+<tbody>{% for m in reg_mails %}<tr><td data-label="Queued">{{ m.created_at|date:"d-M-Y h:i A" }}</td><td data-label="By">{{ m.created_by }}</td><td data-label="To">{{ m.to|join:", " }}</td><td data-label="Subject">{{ m.subject }}</td>
+  <td data-label="Mail"><span class="chip {% if m.status == 'SENT' %}chip-ok{% else %}chip-warn{% endif %}">{{ m.get_status_display }}</span></td></tr>{% endfor %}</tbody></table>{% endif %}

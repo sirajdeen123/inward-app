@@ -1,0 +1,12 @@
+{% extends "iw/mail/_base.html" %}
+{% block body %}
+<p>Please find attached the <b>Inward Register</b> for vehicles arrived {{ d1|date:"d-M-Y" }} to {{ d2|date:"d-M-Y" }}{% if not with_sed %} (without SED details){% endif %}, sent by {{ by }}.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+<tr><td style="border:1px solid #ccc">IWs arrived</td><td style="border:1px solid #ccc"><b>{{ s.iws }}</b></td></tr>
+<tr><td style="border:1px solid #ccc">Closed / not closed yet / voided</td><td style="border:1px solid #ccc">{{ s.closed }} / {{ s.open }} / {{ s.voided }}</td></tr>
+<tr><td style="border:1px solid #ccc">Unloading charge Rs (paid)</td><td style="border:1px solid #ccc">{{ s.charge|floatformat:2 }} ({{ s.paid|floatformat:2 }})</td></tr>
+{% if with_sed %}<tr><td style="border:1px solid #ccc">SED claimable Rs</td><td style="border:1px solid #ccc">{{ s.claim|floatformat:2 }}</td></tr>{% endif %}
+<tr><td style="border:1px solid #ccc">Average days arrival to closed</td><td style="border:1px solid #ccc">{{ s.avg_close|default:"-" }}</td></tr>
+</table>
+<p style="font-size:12px;color:#666">IWs are taken by arrival date; the closed date is shown even when it is after the period.</p>
+{% endblock %}

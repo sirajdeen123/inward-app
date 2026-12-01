@@ -3,6 +3,27 @@
 {% block content %}
 <h1>Reports</h1>
 <div class="bar">{% for k, label in kinds %}<a class="btn btn-sm{% if k == kind %} btn-primary{% endif %}" href="?r={{ k }}">{{ label }}</a> {% endfor %}</div>
+{% if kind == 'register' %}
+<form method="get" class="card form" id="reg-form">
+  <input type="hidden" name="r" value="register">
+  <p class="muted small">Every IW by its <b>arrival date</b> in the period; its closed date is shown even when it is after the period.</p>
+  <fieldset><legend>Period</legend>
+    <label class="check"><input type="radio" name="period" value="range"{% if mode != 'month' %} checked{% endif %}> From - to</label>
+    <label for="rg-from">From</label><input id="rg-from" type="date" name="from" value="{{ d1|date:'Y-m-d' }}">
+    <label for="rg-to">To</label><input id="rg-to" type="date" name="to" value="{{ d2|date:'Y-m-d' }}">
+    <label class="check"><input type="radio" name="period" value="month"{% if mode == 'month' %} checked{% endif %}> Month</label>
+    <label for="rg-m">Month</label><input id="rg-m" type="month" name="month" value="{{ month }}"></fieldset>
+  <label class="check"><input type="checkbox" name="sed" value="1"{% if with_sed %} checked{% endif %}> With SED details (short / excess / damage, values, SED Lines sheet)</label>
+  <div><button type="submit" class="btn">Show</button> <button type="submit" name="xlsx" value="1" class="btn btn-primary">Download Excel</button></div>
+</form>
+<div class="card report">{% include template %}</div>
+<form method="post" action="{% url 'iw:register_mail' %}" class="card form">{% csrf_token %}
+  <input type="hidden" name="period" value="{{ mode }}"><input type="hidden" name="from" value="{{ d1|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ d2|date:'Y-m-d' }}"><input type="hidden" name="month" value="{{ month }}">{% if with_sed %}<input type="hidden" name="sed" value="1">{% endif %}
+  <h2>E-mail this report</h2>
+  <label for="rg-mail">To (one or more e-mails, comma separated) *</label><input id="rg-mail" name="to" value="{{ my_email }}" required>
+  <button type="submit" class="btn">E-mail the Excel ({{ d1|date:"d-M-Y" }} to {{ d2|date:"d-M-Y" }}{% if not with_sed %}, without SED{% endif %})</button>
+</form>
+{% else %}
 <form method="get" class="card inline">
   <input type="hidden" name="r" value="{{ kind }}">
   {% if kind == 'daily' or kind == 'unloading' %}<label for="rp-day">Day</label><input id="rp-day" type="date" name="day" value="{{ day|date:'Y-m-d' }}">
@@ -17,6 +38,7 @@
   <input type="hidden" name="r" value="{{ kind }}"><input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="from" value="{{ d1|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ d2|date:'Y-m-d' }}"><input type="hidden" name="month" value="{{ month }}">
   <span class="muted">Scheduled: daily reports after the report time every day; MIS and SED report on the 1st for the previous month.</span>
   <button type="submit" class="btn">E-mail this report now</button></form>
+{% endif %}
 {% endif %}
 <div class="card"><h2>Report e-mails</h2>
   {% if runs %}<table class="tbl stack"><thead><tr><th>Report</th><th>Period</th><th>Queued</th><th>Mail</th></tr></thead>

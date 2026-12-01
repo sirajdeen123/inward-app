@@ -513,6 +513,7 @@ class MailMessage(models.Model):
         EWB_TRANSPORTER = "EWB_TRANS", "E-way bill Transporter ID update request"
         SIT_LEFT_OUT = "SIT_LEFT", "Ship left out of SIT without an IW"
         SIT_PAPER = "SIT_PAPER", "Paper transfer approved (no material)"
+        INWARD_REGISTER = "INW_REG", "Inward Register (Excel) sent by a user"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Waiting to send"

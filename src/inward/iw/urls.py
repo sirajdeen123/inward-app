@@ -10,6 +10,7 @@ urlpatterns = [
     path("reports/", views_reports.report_page, name="reports"),
     path("<int:pk>/dossier.zip", views_ops.dossier, name="dossier"),
     path("reports/send/", views_reports.report_send, name="report_send"),
+    path("reports/register/mail/", views_reports.register_mail, name="register_mail"),
     path("new/", views.iw_new, name="new"),
     path("<int:pk>/", views.iw_detail, name="detail"),
     path("<int:pk>/edit/", views.iw_edit, name="edit"),
